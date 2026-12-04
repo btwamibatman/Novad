@@ -18,6 +18,7 @@ from app.core.database import create_session, init_db
 from app.core.readiness import check_database_ready
 from app.crud.session import cleanup_expired_sessions
 from app.middleware.request_size import RequestSizeLimitMiddleware
+from app.middleware.security_headers import SecurityHeadersMiddleware
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -60,6 +61,7 @@ app = FastAPI(
     description="Backend API for PDF OCR, text analysis, AI content review and visual layout review.",
     lifespan=lifespan,
     middleware=[
+        Middleware(SecurityHeadersMiddleware),
         Middleware(
             TrustedHostMiddleware,
             allowed_hosts=settings.allowed_host_list,

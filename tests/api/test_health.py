@@ -103,6 +103,18 @@ def test_health_returns_ok(client):
     }
 
 
+@pytest.mark.parametrize("path", ["/health", "/missing"])
+def test_responses_include_browser_security_headers(anonymous_client, path):
+    response = anonymous_client.get(path)
+
+    assert response.headers["Permissions-Policy"] == (
+        "camera=(), geolocation=(), microphone=()"
+    )
+    assert response.headers["Referrer-Policy"] == "no-referrer"
+    assert response.headers["X-Content-Type-Options"] == "nosniff"
+    assert response.headers["X-Frame-Options"] == "DENY"
+
+
 def test_untrusted_host_is_rejected(anonymous_client):
     response = anonymous_client.get(
         "/health",
@@ -111,6 +123,8 @@ def test_untrusted_host_is_rejected(anonymous_client):
 
     assert response.status_code == 400
     assert response.text == "Invalid host header"
+    assert response.headers["X-Content-Type-Options"] == "nosniff"
+    assert response.headers["X-Frame-Options"] == "DENY"
 
 
 def test_web_interface_returns_vue_entrypoint(client, monkeypatch, tmp_path):

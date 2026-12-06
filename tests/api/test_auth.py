@@ -284,6 +284,45 @@ def test_expired_session_cleanup_keeps_file_when_commit_fails(monkeypatch):
         db.close()
 
 
+def test_expired_session_cleanup_continues_after_file_delete_failure(
+    monkeypatch,
+    caplog,
+):
+    db = TestingSessionLocal()
+    try:
+        legacy_session = UserSession(expires_at=utc_now() - timedelta(seconds=1))
+        db.add(legacy_session)
+        db.flush()
+        for name in ("blocked.pdf", "removable.pdf"):
+            db.add(
+                Document(
+                    session_id=legacy_session.id,
+                    user_id=None,
+                    filename=name,
+                    stored_filename=name,
+                    stored_path=name,
+                    content_type="application/pdf",
+                    size_bytes=10,
+                )
+            )
+        db.commit()
+
+        attempted = []
+
+        def remove_file(stored_path):
+            attempted.append(stored_path)
+            if stored_path == "blocked.pdf":
+                raise PermissionError("file is locked")
+
+        monkeypatch.setattr(session_crud, "remove_stored_file", remove_file)
+
+        assert session_crud.cleanup_expired_sessions(db) == 1
+        assert set(attempted) == {"blocked.pdf", "removable.pdf"}
+        assert "Failed to remove an expired session document" in caplog.text
+    finally:
+        db.close()
+
+
 def test_claim_legacy_documents_assigns_owner(monkeypatch):
     db = TestingSessionLocal()
     try:

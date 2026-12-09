@@ -4,6 +4,7 @@ from pathlib import Path
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
+from app.models.case import CaseDocument, CaseFact
 from app.models.document import Document
 from app.models.document_artifact import DocumentArtifact
 from app.models.document_chunk import DocumentChunk
@@ -246,6 +247,8 @@ def delete_document(db: Session, db_document: Document) -> None:
     db.execute(delete(AnalysisJob).where(AnalysisJob.document_id == db_document.id))
     db.execute(delete(DocumentChunk).where(DocumentChunk.document_id == db_document.id))
     db.execute(delete(ToolJob).where(ToolJob.source_document_id == db_document.id))
+    db.execute(delete(CaseFact).where(CaseFact.document_id == db_document.id))
+    db.execute(delete(CaseDocument).where(CaseDocument.document_id == db_document.id))
     db.execute(
         delete(DocumentArtifact).where(
             DocumentArtifact.source_document_id == db_document.id

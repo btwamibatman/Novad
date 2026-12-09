@@ -3,12 +3,13 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import AnalysisPanel from '@/components/analysis/AnalysisPanel.vue'
+import ContractCheckPanel from '@/components/analysis/ContractCheckPanel.vue'
 import ContentReviewPanel from '@/components/analysis/ContentReviewPanel.vue'
 import LayoutReviewPanel from '@/components/analysis/LayoutReviewPanel.vue'
 import SummaryPanel from '@/components/analysis/SummaryPanel.vue'
 import { useDocumentsStore } from '@/stores/documents'
 
-type Tab = 'analysis' | 'summary' | 'content' | 'layout'
+type Tab = 'analysis' | 'check' | 'summary' | 'content' | 'layout'
 
 const { t } = useI18n()
 const documentsStore = useDocumentsStore()
@@ -22,7 +23,7 @@ watch(
   },
 )
 
-const tabs: Tab[] = ['analysis', 'summary', 'content', 'layout']
+const tabs: Tab[] = ['analysis', 'check', 'summary', 'content', 'layout']
 
 function navigateTabs(event: KeyboardEvent, index: number): void {
   let next = index
@@ -66,6 +67,7 @@ function navigateTabs(event: KeyboardEvent, index: number): void {
     </div>
     <div :id="`workspace-panel-${active}`" role="tabpanel" :aria-labelledby="`workspace-tab-${active}`" tabindex="0">
       <AnalysisPanel v-if="active === 'analysis'" />
+      <ContractCheckPanel v-else-if="active === 'check'" />
       <SummaryPanel v-else-if="active === 'summary'" />
       <ContentReviewPanel v-else-if="active === 'content'" />
       <LayoutReviewPanel v-else />

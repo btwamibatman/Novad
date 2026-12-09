@@ -424,3 +424,20 @@ export interface CaseDetail {
   timeline: CaseTimelineEntry[]
   contradictions: CaseContradiction[]
 }
+
+export type ReviewSeverity = 'high' | 'medium' | 'low'
+
+export interface ReviewFinding {
+  code: string
+  severity: ReviewSeverity
+  quote: string
+  page: number | null
+  params: Record<string, string>
+}
+
+export interface ContractReview {
+  document_id: number
+  kind: 'contract' | 'addendum' | 'other'
+  findings: ReviewFinding[]
+  checks: string[]
+}

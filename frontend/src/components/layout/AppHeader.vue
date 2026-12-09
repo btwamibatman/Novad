@@ -39,6 +39,7 @@ async function logout(): Promise<void> {
       </div>
       <nav class="main-nav" :aria-label="t('nav.label')">
         <RouterLink to="/documents">{{ t('nav.documents') }}</RouterLink>
+        <RouterLink to="/cases">{{ t('nav.cases') }}</RouterLink>
         <RouterLink to="/library">{{ t('nav.library') }}</RouterLink>
         <RouterLink to="/tools">{{ t('nav.tools') }}</RouterLink>
         <button type="button" :class="{ 'router-link-active': chatOpen }" :aria-expanded="chatOpen" @click="$emit('toggle-chat')">{{ t('nav.chat') }}</button>

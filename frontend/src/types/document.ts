@@ -357,3 +357,70 @@ export interface RestoredText {
   text: string
   restored_count: number
 }
+
+export interface CaseSummary {
+  id: number
+  name: string
+  documents_count: number
+  created_at: string
+}
+
+export interface CaseDocumentRef {
+  document_id: number
+  filename: string
+  page: number | null
+}
+
+export interface CaseParty {
+  kind: 'IIN' | 'BIN'
+  number: string
+  context: string
+  documents: CaseDocumentRef[]
+}
+
+export interface CaseFact {
+  id: number
+  document_id: number
+  document_name: string
+  key: string
+  label: string
+  value: string
+  unit: string
+  quote: string
+  page: number | null
+  reliable: boolean
+}
+
+export interface CaseTimelineEntry {
+  date: string
+  key: string
+  label: string
+  document_id: number
+  document_name: string
+  page: number | null
+  quote: string
+}
+
+export interface CaseContradiction {
+  key: string
+  label: string
+  values: {
+    value: string
+    unit: string
+    document_id: number
+    document_name: string
+    page: number | null
+    quote: string
+  }[]
+}
+
+export interface CaseDetail {
+  id: number
+  name: string
+  created_at: string
+  documents: { document_id: number; filename: string; status: string; facts_extracted: boolean }[]
+  parties: CaseParty[]
+  facts: CaseFact[]
+  timeline: CaseTimelineEntry[]
+  contradictions: CaseContradiction[]
+}

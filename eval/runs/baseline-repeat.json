@@ -1,0 +1,2199 @@
+{
+ "meta": {
+  "name": "baseline-repeat",
+  "mode": "record",
+  "model": "qwen3.5:4b",
+  "num_ctx": 16384,
+  "commit": "0292a75",
+  "cassette": "eval/cassettes/baseline-repeat.jsonl",
+  "timing": "wall clock",
+  "finished": "2026-12-09T23:13:21+00:00",
+  "documents": [
+   "a1_contract_ru",
+   "a2_addendum_ru",
+   "a3_act_ru",
+   "a4_invoice_ru",
+   "b1_contract_kk",
+   "b2_act_kk",
+   "b3_invoice_kk",
+   "c1_contract_ru_long",
+   "c2_addendum_ru",
+   "c3_act_ru",
+   "d1_contract_bilingual",
+   "d2_invoice_ru",
+   "e1_lease_ru",
+   "e2_addendum_ru",
+   "f1_nda_ru",
+   "f2_invoice_ru",
+   "f3_ocr_ru",
+   "g1_contract_kk_long",
+   "g2_addendum_kk",
+   "h1_contract_ru_words",
+   "h2_invoice_ru_format",
+   "h3_act_ru_format",
+   "i1_contract_ru",
+   "i2_invoice_ru_2digit"
+  ]
+ },
+ "metrics": {
+  "documents": 24,
+  "failed_documents": [],
+  "terms": {
+   "overall": {
+    "all": {
+     "tp": 61,
+     "fp": 26,
+     "fn": 13,
+     "precision": 0.7011,
+     "recall": 0.8243,
+     "f1": 0.7578
+    },
+    "reliable": {
+     "tp": 51,
+     "fp": 21,
+     "fn": 23,
+     "precision": 0.7083,
+     "recall": 0.6892,
+     "f1": 0.6986
+    }
+   },
+   "per_key": {
+    "all": {
+     "contract_date": {
+      "tp": 17,
+      "fp": 7,
+      "fn": 6,
+      "precision": 0.7083,
+      "recall": 0.7391,
+      "f1": 0.7234
+     },
+     "payment_term_days": {
+      "tp": 7,
+      "fp": 2,
+      "fn": 2,
+      "precision": 0.7778,
+      "recall": 0.7778,
+      "f1": 0.7778
+     },
+     "total_amount": {
+      "tp": 19,
+      "fp": 4,
+      "fn": 0,
+      "precision": 0.8261,
+      "recall": 1.0,
+      "f1": 0.9048
+     },
+     "due_date": {
+      "tp": 4,
+      "fp": 1,
+      "fn": 4,
+      "precision": 0.8,
+      "recall": 0.5,
+      "f1": 0.6154
+     },
+     "delivery_date": {
+      "tp": 6,
+      "fp": 11,
+      "fn": 0,
+      "precision": 0.3529,
+      "recall": 1.0,
+      "f1": 0.5217
+     },
+     "penalty_rate_percent_per_day": {
+      "tp": 8,
+      "fp": 1,
+      "fn": 1,
+      "precision": 0.8889,
+      "recall": 0.8889,
+      "f1": 0.8889
+     }
+    },
+    "reliable": {
+     "contract_date": {
+      "tp": 14,
+      "fp": 6,
+      "fn": 9,
+      "precision": 0.7,
+      "recall": 0.6087,
+      "f1": 0.6512
+     },
+     "payment_term_days": {
+      "tp": 5,
+      "fp": 2,
+      "fn": 4,
+      "precision": 0.7143,
+      "recall": 0.5556,
+      "f1": 0.625
+     },
+     "total_amount": {
+      "tp": 16,
+      "fp": 3,
+      "fn": 3,
+      "precision": 0.8421,
+      "recall": 0.8421,
+      "f1": 0.8421
+     },
+     "due_date": {
+      "tp": 3,
+      "fp": 0,
+      "fn": 5,
+      "precision": 1.0,
+      "recall": 0.375,
+      "f1": 0.5455
+     },
+     "delivery_date": {
+      "tp": 6,
+      "fp": 9,
+      "fn": 0,
+      "precision": 0.4,
+      "recall": 1.0,
+      "f1": 0.5714
+     },
+     "penalty_rate_percent_per_day": {
+      "tp": 7,
+      "fp": 1,
+      "fn": 2,
+      "precision": 0.875,
+      "recall": 0.7778,
+      "f1": 0.8235
+     }
+    }
+   },
+   "per_tag_reliable": {
+    "absent_terms": {
+     "tp": 6,
+     "fp": 6,
+     "fn": 2,
+     "precision": 0.5,
+     "recall": 0.75,
+     "f1": 0.6
+    },
+    "amount_format": {
+     "tp": 6,
+     "fp": 2,
+     "fn": 0,
+     "precision": 0.75,
+     "recall": 1.0,
+     "f1": 0.8571
+    },
+    "amount_words": {
+     "tp": 25,
+     "fp": 6,
+     "fn": 8,
+     "precision": 0.8065,
+     "recall": 0.7576,
+     "f1": 0.7812
+    },
+    "amount_words_only": {
+     "tp": 1,
+     "fp": 1,
+     "fn": 3,
+     "precision": 0.5,
+     "recall": 0.25,
+     "f1": 0.3333
+    },
+    "bilingual": {
+     "tp": 5,
+     "fp": 0,
+     "fn": 0,
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0
+    },
+    "contradiction": {
+     "tp": 4,
+     "fp": 4,
+     "fn": 5,
+     "precision": 0.5,
+     "recall": 0.4444,
+     "f1": 0.4706
+    },
+    "date_words": {
+     "tp": 21,
+     "fp": 7,
+     "fn": 7,
+     "precision": 0.75,
+     "recall": 0.75,
+     "f1": 0.75
+    },
+    "false_identifier": {
+     "tp": 8,
+     "fp": 4,
+     "fn": 5,
+     "precision": 0.6667,
+     "recall": 0.6154,
+     "f1": 0.64
+    },
+    "iin": {
+     "tp": 3,
+     "fp": 6,
+     "fn": 5,
+     "precision": 0.3333,
+     "recall": 0.375,
+     "f1": 0.3529
+    },
+    "iso_date": {
+     "tp": 2,
+     "fp": 1,
+     "fn": 0,
+     "precision": 0.6667,
+     "recall": 1.0,
+     "f1": 0.8
+    },
+    "long": {
+     "tp": 7,
+     "fp": 4,
+     "fn": 3,
+     "precision": 0.6364,
+     "recall": 0.7,
+     "f1": 0.6667
+    },
+    "ocr_noise": {
+     "tp": 2,
+     "fp": 1,
+     "fn": 1,
+     "precision": 0.6667,
+     "recall": 0.6667,
+     "f1": 0.6667
+    },
+    "penalty_words": {
+     "tp": 8,
+     "fp": 3,
+     "fn": 4,
+     "precision": 0.7273,
+     "recall": 0.6667,
+     "f1": 0.6957
+    },
+    "table": {
+     "tp": 7,
+     "fp": 7,
+     "fn": 7,
+     "precision": 0.5,
+     "recall": 0.5,
+     "f1": 0.5
+    },
+    "two_digit_year": {
+     "tp": 1,
+     "fp": 0,
+     "fn": 2,
+     "precision": 1.0,
+     "recall": 0.3333,
+     "f1": 0.5
+    },
+    "untagged": {
+     "tp": 2,
+     "fp": 0,
+     "fn": 1,
+     "precision": 1.0,
+     "recall": 0.6667,
+     "f1": 0.8
+    }
+   },
+   "per_language_reliable": {
+    "kk": {
+     "tp": 13,
+     "fp": 5,
+     "fn": 4,
+     "precision": 0.7222,
+     "recall": 0.7647,
+     "f1": 0.7429
+    },
+    "kk+ru": {
+     "tp": 5,
+     "fp": 0,
+     "fn": 0,
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0
+    },
+    "ru": {
+     "tp": 33,
+     "fp": 16,
+     "fn": 19,
+     "precision": 0.6735,
+     "recall": 0.6346,
+     "f1": 0.6535
+    }
+   }
+  },
+  "predictions": 89,
+  "reliable_rate": 0.8202,
+  "hallucination_rate": 0.2584,
+  "invented_term_rate": 0.2022,
+  "quote_not_found_rate": 0.0674,
+  "reliable_but_wrong_rate": 0.3014,
+  "duplicate_predictions": 2,
+  "timeline": {
+   "tp": 23,
+   "fp": 15,
+   "fn": 14,
+   "precision": 0.6053,
+   "recall": 0.6216,
+   "f1": 0.6133
+  },
+  "contradictions": {
+   "tp": 5,
+   "fp": 5,
+   "fn": 4,
+   "precision": 0.5,
+   "recall": 0.5556,
+   "f1": 0.5263,
+   "expected": [
+    "A/delivery_date",
+    "A/total_amount",
+    "B/due_date",
+    "B/total_amount",
+    "C/contract_date",
+    "C/due_date",
+    "C/payment_term_days",
+    "E/penalty_rate_percent_per_day",
+    "G/delivery_date"
+   ],
+   "found": [
+    "A/contract_date",
+    "A/delivery_date",
+    "A/total_amount",
+    "B/contract_date",
+    "B/total_amount",
+    "E/penalty_rate_percent_per_day",
+    "E/total_amount",
+    "G/contract_date",
+    "G/delivery_date",
+    "H/delivery_date"
+   ]
+  },
+  "parties": {
+   "tp": 47,
+   "fp": 0,
+   "fn": 1,
+   "precision": 1.0,
+   "recall": 0.9792,
+   "f1": 0.9895
+  },
+  "seconds_per_document": {
+   "mean": 8.8584,
+   "median": 7.797,
+   "max": 17.913
+  }
+ },
+ "results": {
+  "a1_contract_ru": {
+   "predictions": [
+    {
+     "key": "contract_date",
+     "value": "2024-03-15",
+     "unit": "",
+     "quote": "\"«15» марта 2024 г.\"",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": false,
+     "value_checked": false,
+     "reliable": false
+    },
+    {
+     "key": "total_amount",
+     "value": "1000000",
+     "unit": "",
+     "quote": "составляет 1 000 000 (один миллион) тенге",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "delivery_date",
+     "value": "2024-04-01",
+     "unit": "",
+     "quote": "не позднее 01.04.2024 года",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "payment_term_days",
+     "value": "30",
+     "unit": "",
+     "quote": "в течение 30 (тридцати) календарных дней",
+     "chunk_index": 1,
+     "page": 2,
+     "text_matched": false,
+     "value_checked": false,
+     "reliable": false
+    },
+    {
+     "key": "penalty_rate_percent_per_day",
+     "value": "0.1",
+     "unit": "",
+     "quote": "в размере 0,1% (ноль целых одна десятая процента)",
+     "chunk_index": 1,
+     "page": 2,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    }
+   ],
+   "raw": [
+    {
+     "key": "contract_date",
+     "value": "2024-03-15",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "\"«15» марта 2024 г.\""
+    },
+    {
+     "key": "total_amount",
+     "value": "1000000",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "составляет 1 000 000 (один миллион) тенге"
+    },
+    {
+     "key": "delivery_date",
+     "value": "2024-04-01",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "не позднее 01.04.2024 года"
+    },
+    {
+     "key": "payment_term_days",
+     "value": "30",
+     "unit": "",
+     "chunk_index": 1,
+     "quote": "в течение 30 (тридцати) календарных дней"
+    },
+    {
+     "key": "penalty_rate_percent_per_day",
+     "value": "0.1",
+     "unit": "",
+     "chunk_index": 1,
+     "quote": "в размере 0,1% (ноль целых одна десятая процента)"
+    }
+   ],
+   "model_calls": 1,
+   "seconds": 10.361,
+   "error": null
+  },
+  "a2_addendum_ru": {
+   "predictions": [
+    {
+     "key": "contract_date",
+     "value": "2024-03-28",
+     "unit": "",
+     "quote": "Настоящее Дополнительное соглашение вступает в силу с 28.03.2024",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "total_amount",
+     "value": "1250000",
+     "unit": "",
+     "quote": "Общая стоимость Товара по настоящему Договору составляет 1 250 000 (один миллион двести пятьдесят тысяч) тенге",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "delivery_date",
+     "value": "2024-04-20",
+     "unit": "",
+     "quote": "Поставка Товара осуществляется не позднее 20 апреля 2024 года",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    }
+   ],
+   "raw": [
+    {
+     "key": "contract_date",
+     "value": "2024-03-28",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "Настоящее Дополнительное соглашение вступает в силу с 28.03.2024"
+    },
+    {
+     "key": "total_amount",
+     "value": "1250000",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "Общая стоимость Товара по настоящему Договору составляет 1 250 000 (один миллион двести пятьдесят тысяч) тенге"
+    },
+    {
+     "key": "delivery_date",
+     "value": "2024-04-20",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "Поставка Товара осуществляется не позднее 20 апреля 2024 года"
+    }
+   ],
+   "model_calls": 1,
+   "seconds": 7.989,
+   "error": null
+  },
+  "a3_act_ru": {
+   "predictions": [
+    {
+     "key": "contract_date",
+     "value": "2024-03-15",
+     "unit": "",
+     "quote": "По Договору поставки № 12/03-П от 15 марта 2024 года",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "total_amount",
+     "value": "1250000",
+     "unit": "",
+     "quote": "Сумма, тенге | 1 250 000,00",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": false,
+     "value_checked": false,
+     "reliable": false
+    },
+    {
+     "key": "delivery_date",
+     "value": "2024-04-22",
+     "unit": "",
+     "quote": "г. Алматы                                                     22.04.2024",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    }
+   ],
+   "raw": [
+    {
+     "key": "contract_date",
+     "value": "2024-03-15",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "По Договору поставки № 12/03-П от 15 марта 2024 года"
+    },
+    {
+     "key": "total_amount",
+     "value": "1250000.00",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "Сумма, тенге | 1 250 000,00"
+    },
+    {
+     "key": "delivery_date",
+     "value": "2024-04-22",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "г. Алматы                                                     22.04.2024"
+    }
+   ],
+   "model_calls": 1,
+   "seconds": 7.709,
+   "error": null
+  },
+  "a4_invoice_ru": {
+   "predictions": [
+    {
+     "key": "contract_date",
+     "value": "2024-03-15",
+     "unit": "",
+     "quote": "Договор: № 12/03-П от 15.03.2024",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "total_amount",
+     "value": "1250000",
+     "unit": "",
+     "quote": "Всего к оплате: 1 250 000,00 KZT",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "due_date",
+     "value": "2024-05-23",
+     "unit": "",
+     "quote": "Оплатить не позднее 23.05.2024.",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    }
+   ],
+   "raw": [
+    {
+     "key": "contract_date",
+     "value": "2024-03-15",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "Договор: № 12/03-П от 15.03.2024"
+    },
+    {
+     "key": "total_amount",
+     "value": "1250000.00",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "Всего к оплате: 1 250 000,00 KZT"
+    },
+    {
+     "key": "due_date",
+     "value": "2024-05-23",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "Оплатить не позднее 23.05.2024."
+    }
+   ],
+   "model_calls": 1,
+   "seconds": 7.825,
+   "error": null
+  },
+  "b1_contract_kk": {
+   "predictions": [
+    {
+     "key": "contract_date",
+     "value": "2024-02-05",
+     "unit": "",
+     "quote": "2024 жылғы 5 ақпан",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "total_amount",
+     "value": "2400000",
+     "unit": "",
+     "quote": "Шарттың жалпы құны 2 400 000 (екі миллион төрт жүз мың) теңгені құрайды",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "payment_term_days",
+     "value": "15",
+     "unit": "",
+     "quote": "15 (он бес) жұмыс күні ішінде төлемді жүзеге асырады",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "delivery_date",
+     "value": "2024-12-31",
+     "unit": "",
+     "quote": "Қызметтер 2024 жылғы 31 желтоқсанға дейін көрсетілуі тиіс",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "penalty_rate_percent_per_day",
+     "value": "0.05",
+     "unit": "",
+     "quote": "әрбір кешіктірілген күн үшін төленбеген соманың 0,05 пайызы мөлшерінде өсімпұл төлейді",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    }
+   ],
+   "raw": [
+    {
+     "key": "contract_date",
+     "value": "2024-02-05",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "2024 жылғы 5 ақпан"
+    },
+    {
+     "key": "total_amount",
+     "value": "2400000",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "Шарттың жалпы құны 2 400 000 (екі миллион төрт жүз мың) теңгені құрайды"
+    },
+    {
+     "key": "payment_term_days",
+     "value": "15",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "15 (он бес) жұмыс күні ішінде төлемді жүзеге асырады"
+    },
+    {
+     "key": "delivery_date",
+     "value": "2024-12-31",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "Қызметтер 2024 жылғы 31 желтоқсанға дейін көрсетілуі тиіс"
+    },
+    {
+     "key": "penalty_rate_percent_per_day",
+     "value": "0.05",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "әрбір кешіктірілген күн үшін төленбеген соманың 0,05 пайызы мөлшерінде өсімпұл төлейді"
+    }
+   ],
+   "model_calls": 1,
+   "seconds": 11.335,
+   "error": null
+  },
+  "b2_act_kk": {
+   "predictions": [
+    {
+     "key": "contract_date",
+     "value": "2024-09-30",
+     "unit": "",
+     "quote": "Жасалған күні: 30.09.2024",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "total_amount",
+     "value": "2400000",
+     "unit": "",
+     "quote": "Барлығы: 2 400 000 теңге",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "total_amount",
+     "value": "257142.86",
+     "unit": "",
+     "quote": "оның ішінде ҚҚС: 257 142,86 теңге",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    }
+   ],
+   "raw": [
+    {
+     "key": "contract_date",
+     "value": "2024-09-30",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "Жасалған күні: 30.09.2024"
+    },
+    {
+     "key": "total_amount",
+     "value": "2400000",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "Барлығы: 2 400 000 теңге"
+    },
+    {
+     "key": "total_amount",
+     "value": "257142.86",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "оның ішінде ҚҚС: 257 142,86 теңге"
+    }
+   ],
+   "model_calls": 1,
+   "seconds": 7.311,
+   "error": null
+  },
+  "b3_invoice_kk": {
+   "predictions": [
+    {
+     "key": "contract_date",
+     "value": "2024-10-01",
+     "unit": "",
+     "quote": "ТӨЛЕМГЕ АРНАЛҒАН ШОТ № 88, 2024 жылғы 1 қазан",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "total_amount",
+     "value": "2600000",
+     "unit": "",
+     "quote": "Төлеуге барлығы: 2 600 000,00 теңге",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "due_date",
+     "value": "2024-10-22",
+     "unit": "",
+     "quote": "Төлем мерзімі: 2024 жылғы 22 қазанға дейін",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    }
+   ],
+   "raw": [
+    {
+     "key": "contract_date",
+     "value": "2024-10-01",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "ТӨЛЕМГЕ АРНАЛҒАН ШОТ № 88, 2024 жылғы 1 қазан"
+    },
+    {
+     "key": "total_amount",
+     "value": "2600000.00",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "Төлеуге барлығы: 2 600 000,00 теңге"
+    },
+    {
+     "key": "due_date",
+     "value": "2024-10-22",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "Төлем мерзімі: 2024 жылғы 22 қазанға дейін"
+    }
+   ],
+   "model_calls": 1,
+   "seconds": 7.938,
+   "error": null
+  },
+  "c1_contract_ru_long": {
+   "predictions": [
+    {
+     "key": "contract_date",
+     "value": "2024-07-02",
+     "unit": "",
+     "quote": "г. Караганда                                                  02 июля 2024 г.",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "total_amount",
+     "value": "48760000",
+     "unit": "",
+     "quote": "составляет 48 760 000 (сорок восемь миллионов семьсот шестьдесят тысяч) тенге",
+     "chunk_index": 1,
+     "page": 2,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "delivery_date",
+     "value": "2024-11-30",
+     "unit": "",
+     "quote": "Срок завершения работ — 30 ноября 2024 года.",
+     "chunk_index": 2,
+     "page": 2,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "delivery_date",
+     "value": "2024-08-15",
+     "unit": "",
+     "quote": "этап 1 — до 15.08.2024",
+     "chunk_index": 9,
+     "page": 5,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "delivery_date",
+     "value": "2024-09-30",
+     "unit": "",
+     "quote": "этап 2 — до 30.09.2024",
+     "chunk_index": 9,
+     "page": 5,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "delivery_date",
+     "value": "2024-10-31",
+     "unit": "",
+     "quote": "этап 3 — до 31.10.2024",
+     "chunk_index": 9,
+     "page": 5,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    }
+   ],
+   "raw": [
+    {
+     "key": "contract_date",
+     "value": "2024-07-02",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "г. Караганда                                                  02 июля 2024 г."
+    },
+    {
+     "key": "total_amount",
+     "value": "48760000",
+     "unit": "",
+     "chunk_index": 1,
+     "quote": "составляет 48 760 000 (сорок восемь миллионов семьсот шестьдесят тысяч) тенге"
+    },
+    {
+     "key": "delivery_date",
+     "value": "2024-11-30",
+     "unit": "",
+     "chunk_index": 2,
+     "quote": "Срок завершения работ — 30 ноября 2024 года."
+    },
+    {
+     "key": "delivery_date",
+     "value": "2024-08-15",
+     "unit": "",
+     "chunk_index": 9,
+     "quote": "этап 1 — до 15.08.2024"
+    },
+    {
+     "key": "delivery_date",
+     "value": "2024-09-30",
+     "unit": "",
+     "chunk_index": 9,
+     "quote": "этап 2 — до 30.09.2024"
+    },
+    {
+     "key": "delivery_date",
+     "value": "2024-10-31",
+     "unit": "",
+     "chunk_index": 9,
+     "quote": "этап 3 — до 31.10.2024"
+    }
+   ],
+   "model_calls": 2,
+   "seconds": 14.918,
+   "error": null
+  },
+  "c2_addendum_ru": {
+   "predictions": [
+    {
+     "key": "contract_date",
+     "value": "2024-07-02",
+     "unit": "",
+     "quote": "к Договору подряда № 47-СМР от 02.07.2024",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "delivery_date",
+     "value": "2024-12-20",
+     "unit": "",
+     "quote": "срок завершения работ... продлить до 20.12.2024",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": false,
+     "value_checked": false,
+     "reliable": false
+    },
+    {
+     "key": "payment_term_days",
+     "value": "20",
+     "unit": "",
+     "quote": "в течение 20 (двадцати) банковских дней после подписания акта выполненных работ",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    }
+   ],
+   "raw": [
+    {
+     "key": "contract_date",
+     "value": "2024-07-02",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "к Договору подряда № 47-СМР от 02.07.2024"
+    },
+    {
+     "key": "delivery_date",
+     "value": "2024-12-20",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "срок завершения работ... продлить до 20.12.2024"
+    },
+    {
+     "key": "payment_term_days",
+     "value": "20",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "в течение 20 (двадцати) банковских дней после подписания акта выполненных работ"
+    }
+   ],
+   "model_calls": 1,
+   "seconds": 7.56,
+   "error": null
+  },
+  "c3_act_ru": {
+   "predictions": [
+    {
+     "key": "contract_date",
+     "value": "20.07.2024",
+     "unit": "",
+     "quote": "Договор (контракт): № 47-СМР от 20.07.2024",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": false,
+     "reliable": false
+    },
+    {
+     "key": "total_amount",
+     "value": "48760000",
+     "unit": "",
+     "quote": "Итого стоимость выполненных работ: ... 48 760 000,00",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": false,
+     "value_checked": false,
+     "reliable": false
+    },
+    {
+     "key": "delivery_date",
+     "value": "30.11.2024",
+     "unit": "",
+     "quote": "Отчетный период: с 01.07.2024 по 30.11.2024",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": false,
+     "reliable": false
+    }
+   ],
+   "raw": [
+    {
+     "key": "contract_date",
+     "value": "20.07.2024",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "Договор (контракт): № 47-СМР от 20.07.2024"
+    },
+    {
+     "key": "total_amount",
+     "value": "48760000.00",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "Итого стоимость выполненных работ: ... 48 760 000,00"
+    },
+    {
+     "key": "delivery_date",
+     "value": "30.11.2024",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "Отчетный период: с 01.07.2024 по 30.11.2024"
+    }
+   ],
+   "model_calls": 1,
+   "seconds": 7.943,
+   "error": null
+  },
+  "d1_contract_bilingual": {
+   "predictions": [
+    {
+     "key": "contract_date",
+     "value": "2024-06-10",
+     "unit": "",
+     "quote": "Шымкент қ. / г. Шымкент                    10.06.2024 ж. / 10.06.2024 г.",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "total_amount",
+     "value": "3600000",
+     "unit": "",
+     "quote": "Шарттың сомасы 3 600 000 (үш миллион алты жүз мың) теңгені құрайды.",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "payment_term_days",
+     "value": "20",
+     "unit": "",
+     "quote": "Төлем тауар алынған күннен бастап 20 (жиырма) күнтізбелік күн ішінде жүргізіледі.",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "delivery_date",
+     "value": "2024-07-01",
+     "unit": "",
+     "quote": "Тауар 2024 жылғы 1 шілдеге дейін жеткізіледі.",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "penalty_rate_percent_per_day",
+     "value": "0.1",
+     "unit": "",
+     "quote": "Төлемді кешіктірген әрбір күн үшін Сатып алушы төленбеген соманың 0,1% мөлшерінде өсімпұл төлейді.",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    }
+   ],
+   "raw": [
+    {
+     "key": "contract_date",
+     "value": "2024-06-10",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "Шымкент қ. / г. Шымкент                    10.06.2024 ж. / 10.06.2024 г."
+    },
+    {
+     "key": "total_amount",
+     "value": "3600000",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "Шарттың сомасы 3 600 000 (үш миллион алты жүз мың) теңгені құрайды."
+    },
+    {
+     "key": "payment_term_days",
+     "value": "20",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "Төлем тауар алынған күннен бастап 20 (жиырма) күнтізбелік күн ішінде жүргізіледі."
+    },
+    {
+     "key": "delivery_date",
+     "value": "2024-07-01",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "Тауар 2024 жылғы 1 шілдеге дейін жеткізіледі."
+    },
+    {
+     "key": "penalty_rate_percent_per_day",
+     "value": "0.1",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "Төлемді кешіктірген әрбір күн үшін Сатып алушы төленбеген соманың 0,1% мөлшерінде өсімпұл төлейді."
+    }
+   ],
+   "model_calls": 1,
+   "seconds": 12.355,
+   "error": null
+  },
+  "d2_invoice_ru": {
+   "predictions": [
+    {
+     "key": "contract_date",
+     "value": "2024-06-10",
+     "unit": "",
+     "quote": "Договор поставки № 2024/118 от 10.06.2024",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "total_amount",
+     "value": "3600000",
+     "unit": "",
+     "quote": "Итого к оплате: 3 600 000,00 KZT",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "due_date",
+     "value": "2024-07-23",
+     "unit": "",
+     "quote": "Срок оплаты: до 23.07.2024",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    }
+   ],
+   "raw": [
+    {
+     "key": "contract_date",
+     "value": "2024-06-10",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "Договор поставки № 2024/118 от 10.06.2024"
+    },
+    {
+     "key": "total_amount",
+     "value": "3600000",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "Итого к оплате: 3 600 000,00 KZT"
+    },
+    {
+     "key": "due_date",
+     "value": "2024-07-23",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "Срок оплаты: до 23.07.2024"
+    }
+   ],
+   "model_calls": 1,
+   "seconds": 7.733,
+   "error": null
+  },
+  "e1_lease_ru": {
+   "predictions": [
+    {
+     "key": "contract_date",
+     "value": "2023-09-01",
+     "unit": "",
+     "quote": "\"01\" сентября 2023 года",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": false,
+     "value_checked": false,
+     "reliable": false
+    },
+    {
+     "key": "total_amount",
+     "value": "350000",
+     "unit": "",
+     "quote": "350 000 (триста пятьдесят тысяч) тенге в месяц",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "payment_term_days",
+     "value": "5",
+     "unit": "",
+     "quote": "не позднее 5 (пятого) числа текущего месяца",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "penalty_rate_percent_per_day",
+     "value": "0.5",
+     "unit": "",
+     "quote": "пеню 0,5 (ноль целых пять десятых) процента от суммы долга за каждый день просрочки",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "due_date",
+     "value": "2023-09-05",
+     "unit": "",
+     "quote": "не позднее 5 (пятого) числа текущего месяца",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": false,
+     "reliable": false
+    },
+    {
+     "key": "delivery_date",
+     "value": "2023-09-01",
+     "unit": "",
+     "quote": "с 01.09.2023 по 31.08.2024",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    }
+   ],
+   "raw": [
+    {
+     "key": "contract_date",
+     "value": "2023-09-01",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "\"01\" сентября 2023 года"
+    },
+    {
+     "key": "total_amount",
+     "value": "350000",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "350 000 (триста пятьдесят тысяч) тенге в месяц"
+    },
+    {
+     "key": "payment_term_days",
+     "value": "5",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "не позднее 5 (пятого) числа текущего месяца"
+    },
+    {
+     "key": "penalty_rate_percent_per_day",
+     "value": "0.5",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "пеню 0,5 (ноль целых пять десятых) процента от суммы долга за каждый день просрочки"
+    },
+    {
+     "key": "due_date",
+     "value": "2023-09-05",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "не позднее 5 (пятого) числа текущего месяца"
+    },
+    {
+     "key": "delivery_date",
+     "value": "2023-09-01",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "с 01.09.2023 по 31.08.2024"
+    }
+   ],
+   "model_calls": 1,
+   "seconds": 11.342,
+   "error": null
+  },
+  "e2_addendum_ru": {
+   "predictions": [
+    {
+     "key": "contract_date",
+     "value": "2024-01-15",
+     "unit": "",
+     "quote": "г. Костанай                                                   15 января 2024 г.",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "total_amount",
+     "value": "380000",
+     "unit": "",
+     "quote": "в размере 380 000 (триста восемьдесят тысяч) тенге в месяц",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "penalty_rate_percent_per_day",
+     "value": "1",
+     "unit": "",
+     "quote": "Арендатор уплачивает пеню 1% (один процент) от суммы долга за каждый день просрочки",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    }
+   ],
+   "raw": [
+    {
+     "key": "contract_date",
+     "value": "2024-01-15",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "г. Костанай                                                   15 января 2024 г."
+    },
+    {
+     "key": "total_amount",
+     "value": "380000",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "в размере 380 000 (триста восемьдесят тысяч) тенге в месяц"
+    },
+    {
+     "key": "penalty_rate_percent_per_day",
+     "value": "1",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "Арендатор уплачивает пеню 1% (один процент) от суммы долга за каждый день просрочки"
+    }
+   ],
+   "model_calls": 1,
+   "seconds": 7.511,
+   "error": null
+  },
+  "f1_nda_ru": {
+   "predictions": [
+    {
+     "key": "contract_date",
+     "value": "2024-05-20",
+     "unit": "",
+     "quote": "20 мая 2024 г.",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "penalty_rate_percent_per_day",
+     "value": "1000000",
+     "unit": "",
+     "quote": "1 000 000 (один миллион) тенге",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "penalty_rate_percent_per_day",
+     "value": "1000000",
+     "unit": "",
+     "quote": "штраф в размере 1 000 000 (один миллион) тенге",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    }
+   ],
+   "raw": [
+    {
+     "key": "contract_date",
+     "value": "2024-05-20",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "20 мая 2024 г."
+    },
+    {
+     "key": "penalty_rate_percent_per_day",
+     "value": "1000000",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "1 000 000 (один миллион) тенге"
+    },
+    {
+     "key": "penalty_rate_percent_per_day",
+     "value": "1000000",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "штраф в размере 1 000 000 (один миллион) тенге"
+    }
+   ],
+   "model_calls": 1,
+   "seconds": 7.241,
+   "error": null
+  },
+  "f2_invoice_ru": {
+   "predictions": [
+    {
+     "key": "contract_date",
+     "value": "2024-11-05",
+     "unit": "",
+     "quote": "Дата: 2024-11-05",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "total_amount",
+     "value": "87500",
+     "unit": "",
+     "quote": "Услуги по ремонту оргтехники — 87 500.00 KZT",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "payment_term_days",
+     "value": "5",
+     "unit": "",
+     "quote": "Срок оплаты: 5 банковских дней",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    }
+   ],
+   "raw": [
+    {
+     "key": "contract_date",
+     "value": "2024-11-05",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "Дата: 2024-11-05"
+    },
+    {
+     "key": "total_amount",
+     "value": "87500.00",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "Услуги по ремонту оргтехники — 87 500.00 KZT"
+    },
+    {
+     "key": "payment_term_days",
+     "value": "5",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "Срок оплаты: 5 банковских дней"
+    }
+   ],
+   "model_calls": 1,
+   "seconds": 6.985,
+   "error": null
+  },
+  "f3_ocr_ru": {
+   "predictions": [
+    {
+     "key": "contract_date",
+     "value": "2024-09-16",
+     "unit": "",
+     "quote": "от 16.09.2024",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "total_amount",
+     "value": "540000",
+     "unit": "",
+     "quote": "540 000 (пятьсот copок тысяч) тенге",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "payment_term_days",
+     "value": "14",
+     "unit": "",
+     "quote": "в течение 14 дней с даты оплаты",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "penalty_rate_percent_per_day",
+     "value": "0.2",
+     "unit": "",
+     "quote": "О,2% от стоимости товара",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": false,
+     "reliable": false
+    }
+   ],
+   "raw": [
+    {
+     "key": "contract_date",
+     "value": "2024-09-16",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "от 16.09.2024"
+    },
+    {
+     "key": "total_amount",
+     "value": "540000",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "540 000 (пятьсот copок тысяч) тенге"
+    },
+    {
+     "key": "payment_term_days",
+     "value": "14",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "в течение 14 дней с даты оплаты"
+    },
+    {
+     "key": "penalty_rate_percent_per_day",
+     "value": "0.2",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "О,2% от стоимости товара"
+    }
+   ],
+   "model_calls": 1,
+   "seconds": 8.027,
+   "error": null
+  },
+  "g1_contract_kk_long": {
+   "predictions": [
+    {
+     "key": "contract_date",
+     "value": "2024-06-05",
+     "unit": "",
+     "quote": "Ақтөбе қ.                                                     05.06.2024 ж.",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "total_amount",
+     "value": "5750000",
+     "unit": "",
+     "quote": "Тауардың жалпы құны 5 750 000 (бес миллион жеті жүз елу мың) теңгені құрайды",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "payment_term_days",
+     "value": "45",
+     "unit": "",
+     "quote": "Сатып алушы Тауар жеткізілгеннен кейін 45 (қырық бес) күнтізбелік күн ішінде төлейді",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "delivery_date",
+     "value": "2024-08-15",
+     "unit": "",
+     "quote": "Жеткізу мерзімі – 2024 жылғы 15 тамыз",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "penalty_rate_percent_per_day",
+     "value": "0.2",
+     "unit": "",
+     "quote": "Жеткізу мерзімін бұзғаны үшін Жеткізуші әрбір кешіктірілген күн үшін Тауар құнының 0,2% мөлшерінде тұрақсыздық айыбын төлейді",
+     "chunk_index": 2,
+     "page": 2,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "total_amount",
+     "value": "2064000",
+     "unit": "",
+     "quote": "450 000.00 |",
+     "chunk_index": 4,
+     "page": 3,
+     "text_matched": true,
+     "value_checked": false,
+     "reliable": false
+    },
+    {
+     "key": "total_amount",
+     "value": "2064000",
+     "unit": "",
+     "quote": "1 050 000.00 |",
+     "chunk_index": 4,
+     "page": 3,
+     "text_matched": true,
+     "value_checked": false,
+     "reliable": false
+    }
+   ],
+   "raw": [
+    {
+     "key": "contract_date",
+     "value": "2024-06-05",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "Ақтөбе қ.                                                     05.06.2024 ж."
+    },
+    {
+     "key": "total_amount",
+     "value": "5750000",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "Тауардың жалпы құны 5 750 000 (бес миллион жеті жүз елу мың) теңгені құрайды"
+    },
+    {
+     "key": "payment_term_days",
+     "value": "45",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "Сатып алушы Тауар жеткізілгеннен кейін 45 (қырық бес) күнтізбелік күн ішінде төлейді"
+    },
+    {
+     "key": "delivery_date",
+     "value": "2024-08-15",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "Жеткізу мерзімі – 2024 жылғы 15 тамыз"
+    },
+    {
+     "key": "penalty_rate_percent_per_day",
+     "value": "0.2",
+     "unit": "",
+     "chunk_index": 2,
+     "quote": "Жеткізу мерзімін бұзғаны үшін Жеткізуші әрбір кешіктірілген күн үшін Тауар құнының 0,2% мөлшерінде тұрақсыздық айыбын төлейді"
+    },
+    {
+     "key": "total_amount",
+     "value": "2064000.00",
+     "unit": "",
+     "chunk_index": 4,
+     "quote": "450 000.00 |"
+    },
+    {
+     "key": "total_amount",
+     "value": "2064000.00",
+     "unit": "",
+     "chunk_index": 4,
+     "quote": "1 050 000.00 |"
+    }
+   ],
+   "model_calls": 2,
+   "seconds": 17.913,
+   "error": null
+  },
+  "g2_addendum_kk": {
+   "predictions": [
+    {
+     "key": "contract_date",
+     "value": "2024-08-01",
+     "unit": "",
+     "quote": "Ақтөбе қ.                                                     2024 жылғы 1 тамыз",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "delivery_date",
+     "value": "2024-09-15",
+     "unit": "",
+     "quote": "«3.1. Жеткізу мерзімі – 2024 жылғы 15 қыркүйек»",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    }
+   ],
+   "raw": [
+    {
+     "key": "contract_date",
+     "value": "2024-08-01",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "Ақтөбе қ.                                                     2024 жылғы 1 тамыз"
+    },
+    {
+     "key": "delivery_date",
+     "value": "2024-09-15",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "«3.1. Жеткізу мерзімі – 2024 жылғы 15 қыркүйек»"
+    }
+   ],
+   "model_calls": 1,
+   "seconds": 6.257,
+   "error": null
+  },
+  "h1_contract_ru_words": {
+   "predictions": [
+    {
+     "key": "contract_date",
+     "value": "2024-10-03",
+     "unit": "",
+     "quote": "3 октября 2024 г.",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "total_amount",
+     "value": "300000",
+     "unit": "",
+     "quote": "триста тысяч тенге",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": false,
+     "reliable": false
+    },
+    {
+     "key": "payment_term_days",
+     "value": "30",
+     "unit": "",
+     "quote": "в течение тридцати дней",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": false,
+     "reliable": false
+    },
+    {
+     "key": "delivery_date",
+     "value": "2024-12-31",
+     "unit": "",
+     "quote": "до 31.12.2024",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    }
+   ],
+   "raw": [
+    {
+     "key": "contract_date",
+     "value": "2024-10-03",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "3 октября 2024 г."
+    },
+    {
+     "key": "total_amount",
+     "value": "300000",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "триста тысяч тенге"
+    },
+    {
+     "key": "payment_term_days",
+     "value": "30",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "в течение тридцати дней"
+    },
+    {
+     "key": "delivery_date",
+     "value": "2024-12-31",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "до 31.12.2024"
+    }
+   ],
+   "model_calls": 1,
+   "seconds": 7.769,
+   "error": null
+  },
+  "h2_invoice_ru_format": {
+   "predictions": [
+    {
+     "key": "contract_date",
+     "value": "2024-10-03",
+     "unit": "",
+     "quote": "договор № 15 от 03.10.2024",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "total_amount",
+     "value": "300000",
+     "unit": "",
+     "quote": "Всего к оплате: 300 000-00 тг.",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    }
+   ],
+   "raw": [
+    {
+     "key": "contract_date",
+     "value": "2024-10-03",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "договор № 15 от 03.10.2024"
+    },
+    {
+     "key": "total_amount",
+     "value": "300000",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "Всего к оплате: 300 000-00 тг."
+    }
+   ],
+   "model_calls": 1,
+   "seconds": 5.55,
+   "error": null
+  },
+  "h3_act_ru_format": {
+   "predictions": [
+    {
+     "key": "contract_date",
+     "value": "2024-10-03",
+     "unit": "",
+     "quote": "Договор № 15 от «03» октября 2024 г.",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "total_amount",
+     "value": "300000",
+     "unit": "",
+     "quote": "Общая стоимость оказанных услуг: 300000 тг.",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "delivery_date",
+     "value": "2024-12-30",
+     "unit": "",
+     "quote": "Дата подписания: 30.12.2024",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    }
+   ],
+   "raw": [
+    {
+     "key": "contract_date",
+     "value": "2024-10-03",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "Договор № 15 от «03» октября 2024 г."
+    },
+    {
+     "key": "total_amount",
+     "value": "300000",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "Общая стоимость оказанных услуг: 300000 тг."
+    },
+    {
+     "key": "delivery_date",
+     "value": "2024-12-30",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "Дата подписания: 30.12.2024"
+    }
+   ],
+   "model_calls": 1,
+   "seconds": 6.917,
+   "error": null
+  },
+  "i1_contract_ru": {
+   "predictions": [
+    {
+     "key": "contract_date",
+     "value": "2025-04-01",
+     "unit": "",
+     "quote": "г. Атырау                                                     1 апреля 2025 г.",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "total_amount",
+     "value": "12400000",
+     "unit": "",
+     "quote": "Цена Договора: 12 400 000,00 (двенадцать миллионов четыреста тысяч) тенге",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "delivery_date",
+     "value": "2025-04-30",
+     "unit": "",
+     "quote": "Срок поставки: до 30.04.2025 включительно.",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "penalty_rate_percent_per_day",
+     "value": "0.1",
+     "unit": "",
+     "quote": "пеню 0.1 % (одна десятая процента) от стоимости непоставленного оборудования за каждый день просрочки",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    }
+   ],
+   "raw": [
+    {
+     "key": "contract_date",
+     "value": "2025-04-01",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "г. Атырау                                                     1 апреля 2025 г."
+    },
+    {
+     "key": "total_amount",
+     "value": "12400000.00",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "Цена Договора: 12 400 000,00 (двенадцать миллионов четыреста тысяч) тенге"
+    },
+    {
+     "key": "delivery_date",
+     "value": "2025-04-30",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "Срок поставки: до 30.04.2025 включительно."
+    },
+    {
+     "key": "penalty_rate_percent_per_day",
+     "value": "0.1",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "пеню 0.1 % (одна десятая процента) от стоимости непоставленного оборудования за каждый день просрочки"
+    }
+   ],
+   "model_calls": 1,
+   "seconds": 9.0,
+   "error": null
+  },
+  "i2_invoice_ru_2digit": {
+   "predictions": [
+    {
+     "key": "contract_date",
+     "value": "2025-04-01",
+     "unit": "",
+     "quote": "Договор: № ОБ-25/04 от 01.04.25",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": false,
+     "reliable": false
+    },
+    {
+     "key": "total_amount",
+     "value": "12400000",
+     "unit": "",
+     "quote": "Итого: 12 400 000,00",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": true,
+     "reliable": true
+    },
+    {
+     "key": "due_date",
+     "value": "2025-04-16",
+     "unit": "",
+     "quote": "Оплатить до 16.04.25",
+     "chunk_index": 0,
+     "page": 1,
+     "text_matched": true,
+     "value_checked": false,
+     "reliable": false
+    }
+   ],
+   "raw": [
+    {
+     "key": "contract_date",
+     "value": "2025-04-01",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "Договор: № ОБ-25/04 от 01.04.25"
+    },
+    {
+     "key": "total_amount",
+     "value": "12400000.00",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "Итого: 12 400 000,00"
+    },
+    {
+     "key": "due_date",
+     "value": "2025-04-16",
+     "unit": "",
+     "chunk_index": 0,
+     "quote": "Оплатить до 16.04.25"
+    }
+   ],
+   "model_calls": 1,
+   "seconds": 7.113,
+   "error": null
+  }
+ }
+}

@@ -50,27 +50,26 @@ def term_counts(document: GoldDocument, predictions: list[dict], key: str, relia
     return compare_sets(values, document.required(key), document.acceptable(key))
 
 
-def _facts_for_contradictions(items):
-    return [SimpleNamespace(id=index, text_matched=True, value_checked=True, **item)
-            for index, item in enumerate(items)]
+def _case_contradictions(items: list[dict]) -> set[str]:
+    """Run the product's own rule; it wants integer document ids."""
+    numbers = {name: index for index, name in enumerate(sorted({item["document_id"] for item in items}))}
+    facts = [SimpleNamespace(id=index, text_matched=True, value_checked=True,
+                             **{**item, "document_id": numbers[item["document_id"]]})
+             for index, item in enumerate(items)]
+    names = {number: name for name, number in numbers.items()}
+    return {contradiction.key for contradiction in build_contradictions(facts, names)}
 
 
 def expected_contradictions(documents: list[GoldDocument]) -> set[tuple[str, str]]:
-    found = set()
     by_case = defaultdict(list)
     for document in documents:
         by_case[document.case].extend(
             {"key": t.key, "value": t.value, "unit": t.unit, "document_id": document.id,
              "page": None, "quote": t.quote} for t in document.terms if not t.optional)
-    for case, items in by_case.items():
-        names = {item["document_id"]: item["document_id"] for item in items}
-        for contradiction in build_contradictions(_facts_for_contradictions(items), names):
-            found.add((case, contradiction.key))
-    return found
+    return {(case, key) for case, items in by_case.items() for key in _case_contradictions(items)}
 
 
 def predicted_contradictions(documents: list[GoldDocument], results: dict[str, dict]) -> set[tuple[str, str]]:
-    found = set()
     by_case = defaultdict(list)
     for document in documents:
         for p in results[document.id]["predictions"]:
@@ -78,11 +77,7 @@ def predicted_contradictions(documents: list[GoldDocument], results: dict[str, d
                 by_case[document.case].append({
                     "key": p["key"], "value": p["value"], "unit": p["unit"], "document_id": document.id,
                     "page": p.get("page"), "quote": p["quote"]})
-    for case, items in by_case.items():
-        names = {item["document_id"]: item["document_id"] for item in items}
-        for contradiction in build_contradictions(_facts_for_contradictions(items), names):
-            found.add((case, contradiction.key))
-    return found
+    return {(case, key) for case, items in by_case.items() for key in _case_contradictions(items)}
 
 
 def score(documents: list[GoldDocument], results: dict[str, dict]) -> dict:

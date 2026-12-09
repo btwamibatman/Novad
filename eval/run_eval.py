@@ -61,7 +61,7 @@ def _raw_facts(responses: list[str]) -> list[dict]:
 def run(args) -> Path:
     settings.ollama_context_length = args.num_ctx
     documents = load_golden(Path(args.golden), set(args.only) if args.only else None)
-    cassette = Path(args.cassette) if args.cassette else CASSETTES_DIR / f"{args.name}.jsonl"
+    cassette = Path(args.cassette).resolve() if args.cassette else CASSETTES_DIR / f"{args.name}.jsonl"
     if args.mode == "record" and cassette.exists():
         cassette.unlink()
     inner = None

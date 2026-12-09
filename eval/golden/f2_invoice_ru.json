@@ -1,7 +1,7 @@
 {
   "id": "f2_invoice_ru",
   "source": "synthetic",
-  "case": "F",
+  "case": "F2",
   "language": "ru",
   "kind": "invoice",
   "tags": [

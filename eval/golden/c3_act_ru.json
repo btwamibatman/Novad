@@ -1,0 +1,36 @@
+{
+  "id": "c3_act_ru",
+  "source": "synthetic",
+  "case": "C",
+  "language": "ru",
+  "kind": "act",
+  "tags": [
+    "table",
+    "contradiction"
+  ],
+  "parties": [
+    {
+      "kind": "BIN",
+      "number": "120650039095"
+    },
+    {
+      "kind": "BIN",
+      "number": "151240090837"
+    }
+  ],
+  "terms": [
+    {
+      "key": "contract_date",
+      "value": "2024-07-20",
+      "unit": "",
+      "quote": "№ 47-СМР от 20.07.2024"
+    },
+    {
+      "key": "total_amount",
+      "value": "48760000",
+      "unit": "KZT",
+      "quote": "Итого стоимость выполненных работ: | | | | | 48 760 000,00"
+    }
+  ],
+  "notes": "Противоречие: в акте дата договора 20.07.2024 вместо 02.07.2024 (опечатка в документе — это и надо найти)."
+}

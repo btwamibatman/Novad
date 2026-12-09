@@ -1,0 +1,42 @@
+{
+  "id": "a4_invoice_ru",
+  "source": "synthetic",
+  "case": "A",
+  "language": "ru",
+  "kind": "invoice",
+  "tags": [
+    "table",
+    "false_identifier"
+  ],
+  "parties": [
+    {
+      "kind": "BIN",
+      "number": "040540052601"
+    },
+    {
+      "kind": "BIN",
+      "number": "110340018154"
+    }
+  ],
+  "terms": [
+    {
+      "key": "contract_date",
+      "value": "2024-03-15",
+      "unit": "",
+      "quote": "Договор: № 12/03-П от 15.03.2024"
+    },
+    {
+      "key": "total_amount",
+      "value": "1250000",
+      "unit": "KZT",
+      "quote": "Всего к оплате: 1 250 000,00 KZT"
+    },
+    {
+      "key": "due_date",
+      "value": "2024-05-23",
+      "unit": "",
+      "quote": "Оплатить не позднее 23.05.2024"
+    }
+  ],
+  "notes": "Ловушки: дата счета 23.04.2024; 110340018155 — неверная контрольная цифра."
+}

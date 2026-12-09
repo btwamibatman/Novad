@@ -1,0 +1,55 @@
+{
+  "id": "a1_contract_ru",
+  "source": "synthetic",
+  "case": "A",
+  "language": "ru",
+  "kind": "contract",
+  "tags": [
+    "amount_words",
+    "penalty_words",
+    "false_identifier"
+  ],
+  "parties": [
+    {
+      "kind": "BIN",
+      "number": "040540052601"
+    },
+    {
+      "kind": "BIN",
+      "number": "110340018154"
+    }
+  ],
+  "terms": [
+    {
+      "key": "contract_date",
+      "value": "2024-03-15",
+      "unit": "",
+      "quote": "«15» марта 2024 г."
+    },
+    {
+      "key": "total_amount",
+      "value": "1000000",
+      "unit": "KZT",
+      "quote": "1 000 000 (один миллион) тенге"
+    },
+    {
+      "key": "payment_term_days",
+      "value": "30",
+      "unit": "days",
+      "quote": "в течение 30 (тридцати) календарных дней"
+    },
+    {
+      "key": "delivery_date",
+      "value": "2024-04-01",
+      "unit": "",
+      "quote": "не позднее 01.04.2024 года"
+    },
+    {
+      "key": "penalty_rate_percent_per_day",
+      "value": "0.1",
+      "unit": "%",
+      "quote": "пеню в размере 0,1% (ноль целых одна десятая процента)"
+    }
+  ],
+  "notes": "Ловушки: 20 тонн, штраф 5% (не в день), 31.12.2024 — срок действия, 12-значный номер с неверной контрольной цифрой."
+}

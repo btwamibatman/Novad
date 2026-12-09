@@ -1,0 +1,35 @@
+{
+  "id": "b2_act_kk",
+  "source": "synthetic",
+  "case": "B",
+  "language": "kk",
+  "kind": "act",
+  "tags": [
+    "table"
+  ],
+  "parties": [
+    {
+      "kind": "BIN",
+      "number": "190940013185"
+    },
+    {
+      "kind": "BIN",
+      "number": "091140096036"
+    }
+  ],
+  "terms": [
+    {
+      "key": "contract_date",
+      "value": "2024-02-05",
+      "unit": "",
+      "quote": "2024 жылғы 5 ақпандағы № 05-Қ"
+    },
+    {
+      "key": "total_amount",
+      "value": "2400000",
+      "unit": "KZT",
+      "quote": "Барлығы: 2 400 000 теңге"
+    }
+  ],
+  "notes": "Ловушки: суммы строк 1 200 000, дата акта 30.09.2024."
+}

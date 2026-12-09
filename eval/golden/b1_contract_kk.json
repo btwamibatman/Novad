@@ -1,0 +1,54 @@
+{
+  "id": "b1_contract_kk",
+  "source": "synthetic",
+  "case": "B",
+  "language": "kk",
+  "kind": "contract",
+  "tags": [
+    "date_words",
+    "amount_words"
+  ],
+  "parties": [
+    {
+      "kind": "BIN",
+      "number": "190940013185"
+    },
+    {
+      "kind": "BIN",
+      "number": "091140096036"
+    }
+  ],
+  "terms": [
+    {
+      "key": "contract_date",
+      "value": "2024-02-05",
+      "unit": "",
+      "quote": "2024 жылғы 5 ақпан"
+    },
+    {
+      "key": "total_amount",
+      "value": "2400000",
+      "unit": "KZT",
+      "quote": "2 400 000 (екі миллион төрт жүз мың) теңгені"
+    },
+    {
+      "key": "payment_term_days",
+      "value": "15",
+      "unit": "days",
+      "quote": "15 (он бес) жұмыс күні ішінде"
+    },
+    {
+      "key": "due_date",
+      "value": "2024-12-31",
+      "unit": "",
+      "quote": "2024 жылғы 31 желтоқсанға дейін"
+    },
+    {
+      "key": "penalty_rate_percent_per_day",
+      "value": "0.05",
+      "unit": "%",
+      "quote": "0,05 пайызы мөлшерінде өсімпұл"
+    }
+  ],
+  "notes": "Ловушка: айыппұл 3% — разовый штраф."
+}

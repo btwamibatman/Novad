@@ -87,7 +87,8 @@ def verify_facts(result: ModelFacts, chunks: list[ChunkLike]) -> list[VerifiedFa
     return verified
 
 
-def extract_document_facts(chunks: list[ChunkLike]) -> list[VerifiedFact]:
+def extract_document_facts(chunks: list[ChunkLike], provider=None) -> list[VerifiedFact]:
+    """`provider` is injectable so the evaluation harness can record or replay model answers."""
     batches, current, size = [], [], 0
     for chunk in chunks:
         if current and size + len(chunk.text) > 6500:
@@ -97,7 +98,7 @@ def extract_document_facts(chunks: list[ChunkLike]) -> list[VerifiedFact]:
         size += len(chunk.text)
     if current:
         batches.append(current)
-    provider = OllamaProvider()
+    provider = provider or OllamaProvider()
     keys = list(get_args(FactKey))
     facts: list[VerifiedFact] = []
     for batch in batches:

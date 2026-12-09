@@ -1,0 +1,36 @@
+{
+  "id": "g2_addendum_kk",
+  "source": "synthetic",
+  "case": "G",
+  "language": "kk",
+  "kind": "addendum",
+  "tags": [
+    "date_words",
+    "contradiction"
+  ],
+  "parties": [
+    {
+      "kind": "BIN",
+      "number": "080750001666"
+    },
+    {
+      "kind": "BIN",
+      "number": "110340018154"
+    }
+  ],
+  "terms": [
+    {
+      "key": "contract_date",
+      "value": "2024-06-05",
+      "unit": "",
+      "quote": "2024 жылғы 5 маусымдағы № 77"
+    },
+    {
+      "key": "delivery_date",
+      "value": "2024-09-15",
+      "unit": "",
+      "quote": "Жеткізу мерзімі – 2024 жылғы 15 қыркүйек"
+    }
+  ],
+  "notes": "Противоречие с g1: срок поставки 15.09 против 15.08. Ловушка: дата келісім 2024-08-01."
+}

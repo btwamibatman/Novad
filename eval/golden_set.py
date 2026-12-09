@@ -58,7 +58,8 @@ class EvalChunk:
 
 def load_document(annotation_path: Path) -> GoldDocument:
     data = json.loads(annotation_path.read_text(encoding="utf-8"))
-    text = annotation_path.with_suffix(".txt").read_text(encoding="utf-8").rstrip("\n")
+    # Normalise line endings: a CRLF checkout must yield the same prompts, or replay misses.
+    text = annotation_path.with_suffix(".txt").read_text(encoding="utf-8").replace("\r\n", "\n").rstrip("\n")
     unknown = {term["key"] for term in data.get("terms", [])} - set(FACT_KEYS)
     if unknown:
         raise ValueError(f"{annotation_path.name}: unknown term keys {sorted(unknown)}")

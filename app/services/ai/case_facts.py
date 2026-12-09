@@ -14,6 +14,9 @@ from app.core.config import settings
 from app.schemas.case import DATE_KEYS, FactKey, ModelFacts
 from app.services.ai.grounded import normalize_quote
 from app.services.ai.provider import AIProviderError
+from app.services.ai.term_values import (
+    dates_in, digit_numbers, format_number, normalize_unit, parse_date, parse_number, words_to_numbers,
+)
 from app.services.documents.chunks import ChunkLike, format_chunks_for_context
 from app.services.ollama_provider import OllamaProvider
 
@@ -46,17 +49,17 @@ def numbers_in(text: str) -> set[Decimal]:
 
 
 def normalize_value(key: str, value: str) -> str | None:
-    """Canonical form used to compare terms across documents; None when unusable."""
+    """Canonical form used to compare terms across documents; None when unusable.
+
+    Accepts what models really return: "15.03.2024", "«15» марта 2024 г.", "1 250 000,00",
+    "30 (тридцать)", "0,1%", "триста тысяч".
+    """
     value = value.strip()
     if key in DATE_KEYS:
-        try:
-            return date.fromisoformat(value).isoformat()
-        except ValueError:
-            return None
-    try:
-        return f"{Decimal(value.replace(',', '.').replace(' ', '')).normalize():f}"
-    except InvalidOperation:
-        return None
+        parsed = parse_date(value)
+        return parsed.isoformat() if parsed else None
+    number = parse_number(value)
+    return format_number(number) if number is not None else None
 
 
 def value_appears_in_quote(key: str, normalized: str | None, quote: str) -> bool:
@@ -64,10 +67,10 @@ def value_appears_in_quote(key: str, normalized: str | None, quote: str) -> bool
     if normalized is None:
         return False
     if key in DATE_KEYS:
-        parsed = date.fromisoformat(normalized)
-        ints = {int(part) for part in re.findall(r"\d+", quote)}
-        return parsed.year in ints and parsed.day in ints
-    return Decimal(normalized).normalize() in numbers_in(quote)
+        return date.fromisoformat(normalized) in dates_in(quote)
+    wanted = Decimal(normalized).normalize()
+    return wanted in numbers_in(quote) or wanted in {
+        number.normalize() for number in digit_numbers(quote) + words_to_numbers(quote)}
 
 
 def verify_facts(result: ModelFacts, chunks: list[ChunkLike]) -> list[VerifiedFact]:
@@ -79,7 +82,7 @@ def verify_facts(result: ModelFacts, chunks: list[ChunkLike]) -> list[VerifiedFa
         matched = bool(chunk and needle and needle in normalize_quote(chunk.text))
         normalized = normalize_value(fact.key, fact.value)
         verified.append(VerifiedFact(
-            key=fact.key, value=normalized or fact.value.strip(), unit=fact.unit.strip(),
+            key=fact.key, value=normalized or fact.value.strip(), unit=normalize_unit(fact.key, fact.unit),
             chunk_index=fact.chunk_index, quote=fact.quote.strip(),
             page=chunk.page_number if chunk else None, text_matched=matched,
             value_checked=matched and value_appears_in_quote(fact.key, normalized, fact.quote),

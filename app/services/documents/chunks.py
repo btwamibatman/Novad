@@ -178,8 +178,10 @@ def format_chunks_for_context(chunks: Iterable[ChunkLike]) -> str:
         confidence_label = (
             f"{float(confidence):.1f}" if confidence is not None else "n/a"
         )
+        document_ref = getattr(chunk, "document_ref", None)
+        document = f"doc {document_ref}, " if document_ref is not None else ""
         parts.append(
-            f"[chunk {chunk.chunk_index}, {page}, extraction={extraction_method}, "
+            f"[chunk {chunk.chunk_index}, {document}{page}, extraction={extraction_method}, "
             f"quality={extraction_quality}, confidence={confidence_label}, "
             f"uncertain_regions={uncertain_regions}]\n"
             f"{chunk.text.strip()}"

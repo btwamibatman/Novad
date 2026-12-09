@@ -45,7 +45,8 @@ def verify_conclusions(result: GroundedAnswer, chunks: list[ChunkLike]) -> Groun
 
 
 def analyze_chunks(chunks: list[ChunkLike], question: str, *, mode="question", history=(),
-                   retrieval_method="bm25", limitations=(), total_chunks=None) -> AIChatResponse:
+                   retrieval_method="bm25", limitations=(), total_chunks=None,
+                   source_names=None) -> AIChatResponse:
     if not chunks:
         raise AIProviderError("No document text is available")
     batches, current, size = [], [], 0
@@ -75,6 +76,8 @@ def analyze_chunks(chunks: list[ChunkLike], question: str, *, mode="question", h
                if mode == "suggestions" else "Leave suggestion empty unless an improvement was requested. ")
             + ("Analyze this part of the document for key facts, inconsistencies and risks. "
                if mode == "analysis" else "")
+            + ("Excerpts come from several documents (see 'doc N' in each header). Say which "
+               "doc supports each observation. " if source_names else "")
             + "\nSchema: " + json.dumps(GroundedAnswer.model_json_schema(), ensure_ascii=False)
             + "\nRequest and history: " + json.dumps({"question": question, "history": list(history)[-4:]}, ensure_ascii=False)
             + "\nDocument excerpts:\n" + format_chunks_for_context(batch)
@@ -101,6 +104,8 @@ def analyze_chunks(chunks: list[ChunkLike], question: str, *, mode="question", h
         answer_parts.append(f"{label}: {conclusion.observation}")
         for citation in conclusion.citations:
             location = f"стр. {citation.page}" if citation.page else f"фрагмент {citation.chunk_index}"
+            if source_names and citation.chunk_index in source_names:
+                location = f"{source_names[citation.chunk_index]}, {location}"
             matched = "цитата найдена" if citation.text_matched else "цитата не подтверждена"
             answer_parts.append(f"Основание ({location}, {matched}): «{citation.quote}»")
         if conclusion.suggestion:

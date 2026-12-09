@@ -143,6 +143,19 @@ class PIIMaskingSession:
             detectors=self._detectors,
         )
 
+    @classmethod
+    def from_mapping(cls, mapping: dict[str, str]) -> "PIIMaskingSession":
+        """Rebuild a session that can only restore text; it never detects anything."""
+        session = cls([], enabled=True)
+        for token, value in mapping.items():
+            if not PLACEHOLDER_PATTERN.fullmatch(token):
+                raise PIIMaskingError(f"Invalid privacy placeholder: {token[:40]}")
+            session._token_to_value[token] = value
+        return session
+
+    def mapping(self) -> dict[str, str]:
+        return dict(self._token_to_value)
+
     def mask(self, text: str) -> str:
         if not self.enabled or not text:
             return text

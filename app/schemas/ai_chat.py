@@ -35,6 +35,8 @@ class DocumentCitation(BaseModel):
     quote: str = Field(min_length=1, max_length=500)
     page: int | None = None
     text_matched: bool = False
+    document_id: int | None = None
+    document_name: str | None = None
 
 
 class DocumentConclusion(BaseModel):

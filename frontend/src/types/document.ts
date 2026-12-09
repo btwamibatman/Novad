@@ -82,7 +82,14 @@ export interface DocumentConclusion {
   observation: string
   suggestion: string
   requires_review: boolean
-  citations: { chunk_index: number; quote: string; page: number | null; text_matched: boolean }[]
+  citations: {
+    chunk_index: number
+    quote: string
+    page: number | null
+    text_matched: boolean
+    document_id?: number | null
+    document_name?: string | null
+  }[]
 }
 
 export interface AIChatRequest {
@@ -311,4 +318,42 @@ export interface AIProviderInfo {
   requires_verified_artifact: boolean
   local_processing?: boolean
   external_review_available?: boolean
+}
+
+export interface LibraryAskRequest {
+  question: string
+  history: AIChatMessageLike[]
+  document_ids?: number[] | null
+  pseudonymize: boolean
+}
+
+export interface AIChatMessageLike {
+  role: 'user' | 'assistant'
+  content: string
+}
+
+export interface LibrarySource {
+  document_id: number
+  filename: string
+  chunks_used: number
+}
+
+export interface LibraryAskResponse extends AIChatResponse {
+  sources: LibrarySource[]
+  documents_searched: number
+  documents_total: number
+}
+
+export interface PseudonymizedDocument {
+  document_id: number
+  filename: string
+  text: string
+  mapping: Record<string, string>
+  entity_count: number
+  categories: Record<string, number>
+}
+
+export interface RestoredText {
+  text: string
+  restored_count: number
 }

@@ -1,0 +1,68 @@
+from types import SimpleNamespace
+
+from app.services.documents.contract_review import document_kind, review_chunks
+from eval.golden_set import document_chunks, load_golden
+
+
+def review(text: str) -> dict:
+    return review_chunks([SimpleNamespace(chunk_index=0, page_number=1, text=text)])
+
+
+def codes(text: str) -> list[tuple[str, dict]]:
+    return [(f.code, f.params) for f in review(text)["findings"] if f.code != "missing_section"]
+
+
+def test_amount_in_digits_differs_from_words():
+    found = codes("ДОГОВОР\n1.2. Цена составляет 1 200 000 (один миллион сто тысяч) тенге.")
+    assert found == [("amount_words_mismatch", {"digits": "1200000", "words": "1100000"})]
+
+
+def test_matching_amounts_days_and_kk_words_are_quiet():
+    text = ("ДОГОВОР\n1.2. Цена 1 250 000 (один миллион двести пятьдесят тысяч) тенге.\n"
+            "2.1. Оплата в течение 30 (тридцати) дней.\n2.2. Құны 2 400 000 (екі миллион төрт жүз мың) теңге.")
+    assert codes(text) == []
+
+
+def test_ocr_broken_words_do_not_raise_a_false_alarm():
+    assert codes("ДОГОВОР\nСумма: 540 000 (пятьсот copок тысяч) тенге.") == []
+
+
+def test_identifier_with_wrong_check_digit_is_reported():
+    found = codes("ДОГОВОР\nПоставщик: ТОО «Альфа», БИН 040540052602\nПокупатель: БИН 040540052601")
+    assert found == [("invalid_identifier", {"label": "БИН", "number": "040540052602", "reason": "checksum"})]
+
+
+def test_impossible_and_two_digit_dates():
+    found = codes("СЧЕТ\nОплатить до 31.02.2024. Договор от 01.04.25")
+    assert ("invalid_date", {"date": "31.02.2024"}) in found
+    assert ("two_digit_year", {"date": "01.04.25"}) in found
+
+
+def test_vat_that_does_not_match_the_total():
+    wrong = codes("АКТ\nИтого: 1 250 000,00\nВ том числе НДС 12%: 150 000,00")
+    assert wrong[0][0] == "vat_mismatch" and wrong[0][1]["expected"] == "133928.57"
+    assert codes("АКТ\nИтого: 1 250 000,00\nВ том числе НДС 12%: 133 928,57") == []
+
+
+def test_daily_penalty_is_high_or_uncapped():
+    high = codes("ДОГОВОР\n5.1. Пеня 1% от суммы долга за каждый день просрочки.")
+    assert high == [("high_daily_penalty", {"rate": "1", "yearly": "365"})]
+    capped = "ДОГОВОР\n7.2. Пеня 0,1% за каждый день просрочки, но не более 10% от цены."
+    assert codes(capped) == []
+    assert codes("ДОГОВОР\n7.2. Пеня 0,1% за каждый день просрочки.")[0][0] == "uncapped_penalty"
+
+
+def test_missing_sections_only_for_contracts_not_addenda_or_invoices():
+    contract = review("ДОГОВОР ПОСТАВКИ\n1. Оплата в течение 5 дней. 2. Пеня 0,1% в день.")
+    missing = {f.params["section"] for f in contract["findings"] if f.code == "missing_section"}
+    assert missing == {"disputes", "force_majeure", "term", "requisites"}
+    assert document_kind("ДОПОЛНИТЕЛЬНОЕ СОГЛАШЕНИЕ № 1\nк Договору") == "addendum"
+    assert document_kind("СЧЕТ НА ОПЛАТУ № 5\nДоговор: № 1") == "other"
+    assert not [f for f in review("ДОПОЛНИТЕЛЬНОЕ СОГЛАШЕНИЕ\nк Договору")["findings"]]
+
+
+def test_no_high_severity_false_alarms_on_the_golden_set():
+    # Golden documents contain only deliberate traps that are not review problems.
+    for document in load_golden():
+        high = [f for f in review_chunks(document_chunks(document))["findings"] if f.severity == "high"]
+        assert high == [], document.id

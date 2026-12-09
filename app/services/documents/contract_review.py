@@ -1,0 +1,183 @@
+"""Pre-signing review of a contract: deterministic checks that need no AI model.
+
+Every finding quotes the exact text it is about, so the user can check it in one glance.
+The checks are deliberately conservative: a missed problem is better than a false alarm
+that teaches users to ignore the panel.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import date
+from decimal import Decimal
+import re
+
+from app.services.ai.term_values import digit_numbers, words_to_numbers
+from app.services.documents.identifiers import classify
+
+SEVERITY_ORDER = {"high": 0, "medium": 1, "low": 2}
+CONTRACT_TITLE = re.compile(r"договор|соглашени|контракт|шарт|келісім|contract|agreement", re.IGNORECASE)
+ADDENDUM_TITLE = re.compile(r"дополнительное соглашение|допсоглашение|қосымша келісім|addendum|amendment", re.IGNORECASE)
+NOT_A_CONTRACT = re.compile(r"\b(?:акт|сч[её]т|счет-фактура|накладная|шот|актісі|invoice)\b", re.IGNORECASE)
+
+_AMOUNT = r"\d{1,3}(?:[  ]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?"
+_DIGITS_WITH_WORDS = re.compile(rf"(?<![\d.,])({_AMOUNT})\s*%?\s*\(([^()\d]{{3,160}})\)")
+_IDENTIFIER = re.compile(r"\b(ИИН|БИН|БСН|ЖСН|IIN|BIN)(?:/(?:ИИН|БИН|БСН|ЖСН))?[^\d\n]{0,12}(\d[\d  ]{8,18}\d)")
+_NUMERIC_DATE = re.compile(r"(?<![\d.])(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})(?![\d.]?\d)")
+_VAT = re.compile(r"(?:НДС|ҚҚС)(?:\s*12\s*%)?\s*[:—–-]?\s*(" + _AMOUNT + ")", re.IGNORECASE)
+_TOTAL_HINT = re.compile(r"итого|всего|барлығы|составляет|құрайды|цена|стоимость|сумма|сомасы", re.IGNORECASE)
+_PER_DAY = re.compile(r"кажд\w* день|за день|әрбір\s+(?:\w+\s+){0,2}күн", re.IGNORECASE)
+_PERCENT = re.compile(r"(\d+(?:[.,]\d+)?)\s*(?:%|процент\w*|пайыз\w*)", re.IGNORECASE)
+_CAP = re.compile(r"не более|не может превышать|аспайтын|аспауы|артық емес", re.IGNORECASE)
+
+SECTIONS = {
+    "payment": re.compile(r"оплат|расч[её]т|төлем|payment", re.IGNORECASE),
+    "liability": re.compile(r"ответственност|неустойк|пен[яиюей]\b|штраф|жауапкершілі|өсімпұл|айыппұл|тұрақсыздық|liabilit|penalt",
+                            re.IGNORECASE),
+    "disputes": re.compile(r"спор|разноглас|подсудн|арбитраж|дау\w*|талап-арыз|dispute|arbitration", re.IGNORECASE),
+    "force_majeure": re.compile(r"непреодолим|форс-мажор|еңсерілмейтін|force majeure", re.IGNORECASE),
+    "term": re.compile(r"вступает в силу|срок действия|действует до|күшіне ен|қолданылады|effective|term of", re.IGNORECASE),
+    "requisites": re.compile(r"реквизит|деректеме|\bИИК\b|\bБИК\b|\bЖСК\b|\bБСК\b|IBAN|\bKZ\d{2}|bank details", re.IGNORECASE),
+}
+REVIEW_CHECKS = ["amount_words", "identifiers", "dates", "vat", "penalties"]
+HIGH_DAILY_PENALTY = Decimal("0.5")  # % per day, i.e. over 180% a year
+
+
+@dataclass
+class Finding:
+    code: str
+    severity: str
+    quote: str
+    page: int | None = None
+    params: dict = field(default_factory=dict)
+
+
+def _context(text: str, start: int, end: int, before: int = 40, after: int = 20) -> str:
+    left = text.rfind("\n", 0, start)
+    left = max(left + 1, start - before)
+    right = text.find("\n", end)
+    right = min(right if right != -1 else len(text), end + after)
+    return " ".join(text[left:right].split())
+
+
+def _amount(raw: str) -> Decimal | None:
+    numbers = digit_numbers(raw)
+    return numbers[0] if numbers else None
+
+
+def document_kind(text: str) -> str:
+    """contract | addendum | other (acts, invoices: section checks make no sense there)."""
+    head = text[:400]
+    if NOT_A_CONTRACT.search(head.split("\n", 1)[0]) or not CONTRACT_TITLE.search(head):
+        return "other"
+    return "addendum" if ADDENDUM_TITLE.search(head) else "contract"
+
+
+def check_amount_words(text: str, page: int | None) -> list[Finding]:
+    findings = []
+    for match in _DIGITS_WITH_WORDS.finditer(text):
+        digits = _amount(match.group(1))
+        words = words_to_numbers(match.group(2))
+        if digits is None or len(words) != 1:
+            continue  # nothing in words, or an OCR-broken word split the number
+        if digits.normalize() != words[0].normalize():
+            findings.append(Finding(
+                "amount_words_mismatch", "high", _context(text, match.start(), match.end()), page,
+                {"digits": f"{digits.normalize():f}", "words": f"{words[0].normalize():f}"},
+            ))
+    return findings
+
+
+def check_identifiers(text: str, page: int | None) -> list[Finding]:
+    findings = []
+    for match in _IDENTIFIER.finditer(text):
+        number = re.sub(r"\D", "", match.group(2))
+        if len(number) == 12 and classify(number):
+            continue
+        reason = "checksum" if len(number) == 12 else "length"
+        findings.append(Finding("invalid_identifier", "high", _context(text, match.start(), match.end()), page,
+                                {"label": match.group(1), "number": number, "reason": reason}))
+    return findings
+
+
+def check_dates(text: str, page: int | None) -> list[Finding]:
+    findings = []
+    for match in _NUMERIC_DATE.finditer(text):
+        day, month, year = (int(part) for part in match.groups())
+        short_year = year < 100
+        try:
+            date(year + 2000 if short_year else year, month, day)
+        except ValueError:
+            findings.append(Finding("invalid_date", "high", _context(text, match.start(), match.end()), page,
+                                    {"date": match.group(0)}))
+            continue
+        if short_year:
+            findings.append(Finding("two_digit_year", "low", _context(text, match.start(), match.end()), page,
+                                    {"date": match.group(0)}))
+    return findings
+
+
+def check_vat(text: str, page: int | None) -> list[Finding]:
+    findings = []
+    for match in _VAT.finditer(text):
+        vat = _amount(match.group(1))
+        if vat is None or vat < 100:
+            continue  # "12" of "12%" or a rate, not an amount
+        window = text[max(0, match.start() - 600): match.start()]
+        candidates = []
+        for line in window.split("\n"):
+            if _TOTAL_HINT.search(line):
+                candidates += [n for n in digit_numbers(line) if n > vat * 5]
+        if not candidates:
+            continue
+        if any(abs(total * 12 / 112 - vat) <= max(Decimal("1"), vat * Decimal("0.005")) for total in candidates):
+            continue
+        total = max(candidates)
+        findings.append(Finding("vat_mismatch", "medium", _context(text, match.start(), match.end(), 80), page, {
+            "vat": f"{vat.normalize():f}", "total": f"{total.normalize():f}",
+            "expected": f"{(total * 12 / 112).quantize(Decimal('0.01')):f}",
+        }))
+    return findings
+
+
+def check_penalties(text: str, page: int | None) -> list[Finding]:
+    findings = []
+    for sentence in re.split(r"\n|;", text):  # contract clauses are one line each
+        if not _PER_DAY.search(sentence):
+            continue
+        for percent in _PERCENT.finditer(sentence):
+            rate = Decimal(percent.group(1).replace(",", "."))
+            quote = " ".join(sentence.split())
+            if rate > HIGH_DAILY_PENALTY:
+                findings.append(Finding("high_daily_penalty", "medium", quote, page,
+                                        {"rate": f"{rate.normalize():f}", "yearly": f"{(rate * 365).normalize():f}"}))
+            elif not _CAP.search(sentence):
+                findings.append(Finding("uncapped_penalty", "low", quote, page, {"rate": f"{rate.normalize():f}"}))
+            break
+    return findings
+
+
+def check_sections(full_text: str) -> list[Finding]:
+    return [Finding("missing_section", "medium" if name in {"liability", "payment"} else "low", "", None,
+                    {"section": name})
+            for name, pattern in SECTIONS.items() if not pattern.search(full_text)]
+
+
+def review_chunks(chunks) -> dict:
+    """`chunks` need `.text`, `.chunk_index`, `.page_number`. Returns {"kind": str, "findings": [Finding]}."""
+    ordered = sorted(chunks, key=lambda chunk: chunk.chunk_index)
+    full_text = "\n".join(chunk.text for chunk in ordered)
+    findings: list[Finding] = []
+    for chunk in ordered:
+        for check in (check_amount_words, check_identifiers, check_dates, check_vat, check_penalties):
+            findings.extend(check(chunk.text, chunk.page_number))
+    kind = document_kind(full_text)
+    if kind == "contract":
+        findings.extend(check_sections(full_text))
+    unique, seen = [], set()
+    for finding in findings:  # chunk overlap repeats the same text
+        key = (finding.code, finding.quote, tuple(sorted(finding.params.items())))
+        if key not in seen:
+            seen.add(key)
+            unique.append(finding)
+    unique.sort(key=lambda f: (SEVERITY_ORDER[f.severity], f.page or 0))
+    return {"kind": kind, "findings": unique}

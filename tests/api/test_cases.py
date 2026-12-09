@@ -151,3 +151,14 @@ def test_case_question_only_searches_case_documents(client, analysis_runner, mon
     assert "wheat" in seen[0] and "copper" not in seen[0]
     empty_case = make_case(client, "Empty")
     assert client.post(f"/api/cases/{empty_case}/ask", json={"question": "Anything?"}).status_code == 400
+
+
+def test_document_review_reports_problems_and_respects_ownership(client, other_client, analysis_runner):
+    doc = process(client, analysis_runner, "contract.pdf", "Supply contract. Seller company BIN 040540052602.")
+    response = client.get(f"/api/documents/{doc}/review")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["kind"] == "contract"
+    assert [f["code"] for f in body["findings"] if f["severity"] == "high"] == ["invalid_identifier"]
+    assert "identifiers" in body["checks"]
+    assert other_client.get(f"/api/documents/{doc}/review").status_code == 404

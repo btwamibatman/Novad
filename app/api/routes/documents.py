@@ -11,6 +11,7 @@ from app.models.document import Document
 from app.models._utils import utc_now
 from app.models.session import UserSession
 from app.schemas.ai_chat import AIChatRequest, AIChatResponse
+from app.schemas.contract_review import ContractReview, ReviewFinding
 from app.schemas.document import (
     DocumentLayoutReviewRequest,
     DocumentRead,
@@ -555,3 +556,33 @@ def delete_document(
         ) from error
     remove_stored_file(stored_path)
     return None
+
+
+@router.get("/{document_id}/review", response_model=ContractReview)
+def review_document(
+    document_id: int,
+    db: Session = Depends(get_db),
+    current_session: UserSession = Depends(get_current_session),
+) -> ContractReview:
+    """Rule-based pre-signing checks; no AI model and no data leave the server."""
+    db_document = get_document_or_404(db, document_id, current_session.user_id)
+    if db_document.status != "processed" or not db_document.extracted_text.strip():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Document must be analyzed first",
+        )
+    from types import SimpleNamespace
+    from app.services.documents.chunks import split_text_into_chunks
+    from app.services.documents.contract_review import REVIEW_CHECKS, review_chunks
+
+    chunks = list(document_crud.get_document_chunks(db, db_document.id)) or [
+        SimpleNamespace(chunk_index=i, page_number=None, text=text)
+        for i, text in enumerate(split_text_into_chunks(db_document.extracted_text))
+    ]
+    result = review_chunks(chunks)
+    return ContractReview(
+        document_id=db_document.id, kind=result["kind"],
+        findings=[ReviewFinding(code=f.code, severity=f.severity, quote=f.quote, page=f.page, params=f.params)
+                  for f in result["findings"]],
+        checks=REVIEW_CHECKS + (["sections"] if result["kind"] == "contract" else []),
+    )

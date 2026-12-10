@@ -91,6 +91,12 @@ def check_amount_words(text: str, page: int | None) -> list[Finding]:
         if digits is None or len(words) != 1:
             continue  # nothing in words, or an OCR-broken word split the number
         if digits.normalize() != words[0].normalize():
+            frac = digits - int(digits)
+            if frac > 0 and Decimal(int(digits)) == words[0].normalize():
+                cents = int((frac * 100).to_integral_value())
+                tail = text[match.end() : match.end() + 40]
+                if re.search(rf"(?:тенге|теңге|руб\w*)\s+0?{cents}\s*(?:тиын|тійін|коп)", tail, re.IGNORECASE):
+                    continue
             findings.append(Finding(
                 "amount_words_mismatch", "high", _context(text, match.start(), match.end()), page,
                 {"digits": f"{digits.normalize():f}", "words": f"{words[0].normalize():f}"},

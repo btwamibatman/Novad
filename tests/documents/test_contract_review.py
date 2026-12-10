@@ -223,4 +223,42 @@ def test_adversarial_large_kk_ocr_input_is_safe():
     assert res["kind"] == "other"
 
 
+def test_penalty_cap_percent_closer_than_daily_rate_is_excluded():
+    text = (
+        "ДОГОВОР № 23\n"
+        "За просрочку уплачивает неустойку 0,15% за каждый день просрочки, но не более 10% от цены.\n"
+        "Әрбір кешіктірілген күн үшін 0,1% мөлшерінде, бірақ 10%-дан аспайтын өсімпұл төлейді."
+    )
+    assert codes(text) == []
+
+
+def test_table_with_discount_row_is_not_flagged():
+    text = (
+        "АКТ\n"
+        "| Товар | Сумма |\n"
+        "| --- | --- |\n"
+        "| Позиция 1 | 100 000 |\n"
+        "| Позиция 2 | 100 000 |\n"
+        "| Скидка 10% | -20 000 |\n"
+        "| Итого | 180 000 |\n"
+    )
+    assert codes(text) == []
+
+
+def test_vat_bez_ucheta_nds_is_recognized():
+    text = "АКТ\nСтоимость услуг: 1 000 000 тенге (без учета НДС). НДС 12% — 120 000 тенге."
+    assert codes(text) == []
+
+
+def test_classification_codes_are_not_flagged_as_invalid_dates():
+    text = "ДОГОВОР № 26\nТН ВЭД 84.71.30, ОКЭД 46.90.09, КПВЭД 62.01.11."
+    assert codes(text) == []
+
+
+def test_adversarial_round5_mixed_noise_no_crash():
+    text = "не более % ТН ВЭД  | Скидка | - |\nбез учета НДС\n" * 200
+    assert codes(text) == []
+
+
+
 

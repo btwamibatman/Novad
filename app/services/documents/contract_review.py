@@ -24,7 +24,7 @@ _DIGITS_WITH_WORDS = re.compile(rf"(?<![\d.,])({_AMOUNT})\s*%?\s*\(([^()\d]{{3,1
 _IDENTIFIER = re.compile(r"\b(ИИН|БИН|БСН|ЖСН|IIN|BIN)(?:/(?:ИИН|БИН|БСН|ЖСН))?[^\d\n]{0,12}(\d[\d  ]{8,18}\d)")
 _NUMERIC_DATE = re.compile(r"(?<![\d.])(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})(?![\d.]?\d)")
 _VAT = re.compile(r"(?:НДС|ҚҚС)(?:\s*12\s*%)?\s*[:—–-]?\s*(" + _AMOUNT + ")", re.IGNORECASE)
-_VAT_EXCLUDED_HINT = re.compile(r"без\s+НДС|ҚҚС-?сыз|ҚҚС\s+есебінсіз|сверх|кроме\s+того", re.IGNORECASE)
+_VAT_EXCLUDED_HINT = re.compile(r"без\s+(?:уч[её]та\s+)?НДС|ҚҚС-?сыз|ҚҚС\s+есебінсіз|сверх|кроме\s+того", re.IGNORECASE)
 _TOTAL_HINT = re.compile(r"итого|всего|барлығы|составляет|құрайды|цена|стоимость|сумма|сомасы", re.IGNORECASE)
 _PER_DAY = re.compile(r"кажд\w* день|за день|әрбір\s+(?:\w+\s+){0,2}күн", re.IGNORECASE)
 _PERCENT = re.compile(r"(\d+(?:[.,]\d+)?)\s*(?:%|процент\w*|пайыз\w*)", re.IGNORECASE)
@@ -37,13 +37,17 @@ _DEADLINE_CUE = re.compile(
 )
 _TABLE_TOTAL_ROW = re.compile(r"\b(?:итого|всего|барлығы|total)\b", re.IGNORECASE)
 _TABLE_SUBTOTAL_OR_VAT = re.compile(
-    r"(?:в\s+т\.?\s*ч\.?|в\s+том\s+числе|соның\s+ішінде|\bндс\b|\bққс\b|\bитого\b|\bвсего\b|\bбарлығы\b|\btotal\b)",
+    r"(?:в\s+т\.?\s*ч\.?|в\s+том\s+числе|соның\s+ішінде|\bндс\b|\bққс\b|\bитого\b|\bвсего\b|\bбарлығы\b|\btotal\b"
+    r"|скидк\w*|жеңілдік\w*|discount|аванс\w*|предоплат\w*)",
     re.IGNORECASE,
 )
 _CLAUSE_PREFIX = re.compile(
-    r"(?:^|[^\wа-яёәіңғүұқөһ])(?:пп?\.|пункт\w*|подпункт\w*|тарма\w*|т\.|ст\.|стать\w*|бап\w*|раздел\w*|бөлім\w*|№)\s*$",
+    r"(?:^|[^\wа-яёәіңғүұқөһ])(?:пп?\.|пункт\w*|подпункт\w*|тарма\w*|т\.|ст\.|стать\w*|бап\w*|раздел\w*|бөлім\w*|№"
+    r"|окэд|кпвэд|тн\s*вэд|код\w*)\s*$",
     re.IGNORECASE,
 )
+_CAP_PERCENT_BEFORE = re.compile(r"(?:не\s+более|не\s+может\s+превышать|не\s+превышающ\w*|максимум|в\s+пределах)\s*$", re.IGNORECASE)
+_CAP_PERCENT_AFTER = re.compile(r"^\s*(?:-[дн]ан|-[дн]ен)?\s*(?:аспайтын|аспауы|артық\s+емес)", re.IGNORECASE)
 _RELATIVE_DURATION_RU = re.compile(
     r"^(?:не\s+позднее|в\s+срок\s+до|.{0,30}?\bдо)\s+"
     r"(?:\d{1,3}\s*(?:\([^)]+\)\s*)?(?:календарн\w*|рабоч\w*|банковск\w*)?\s*(?:дн\w*|дней|день|недел\w*|месяц\w*|лет|год\w*))",
@@ -196,9 +200,14 @@ def check_penalties(text: str, page: int | None) -> list[Finding]:
         percents = list(_PERCENT.finditer(sentence))
         if not percents:
             continue
-        # Pick the percentage closest to the "per day" phrase so earlier percentages (e.g. 100% prepay, 12% VAT) don't masquerade as the daily rate.
+        # Exclude cap percentages (e.g. "не более 10%", "10%-дан аспайтын") and pick the closest remaining rate.
+        rate_candidates = [
+            m for m in percents
+            if not _CAP_PERCENT_BEFORE.search(sentence[max(0, m.start() - 30) : m.start()])
+            and not _CAP_PERCENT_AFTER.match(sentence[m.end() : m.end() + 25])
+        ] or percents
         percent = min(
-            percents,
+            rate_candidates,
             key=lambda m: min(abs(m.end() - per_day_match.start()), abs(per_day_match.end() - m.start())),
         )
         rate = Decimal(percent.group(1).replace(",", "."))
@@ -301,7 +310,7 @@ def check_table_totals(text: str, page: int | None) -> list[Finding]:
             if len(cells) != len(total_cells):
                 valid = False
                 break
-            if _NUMERIC_DATE.search(cells[-1]):
+            if _NUMERIC_DATE.search(cells[-1]) or re.match(r"^\s*[-−]\s*\d", cells[-1]):
                 valid = False
                 break
             nums = digit_numbers(cells[-1])

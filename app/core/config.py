@@ -116,6 +116,19 @@ class Settings(BaseSettings):
             raise ValueError("OCR_MAX_PIXELS_PER_PAGE must be greater than zero")
         if self.ocr_page_timeout_seconds <= 0:
             raise ValueError("OCR_PAGE_TIMEOUT_SECONDS must be greater than zero")
+        for name, value in (
+            ("OCR_MIN_MEAN_CONFIDENCE", self.ocr_min_mean_confidence),
+            ("OCR_HIGH_CONFIDENCE", self.ocr_high_confidence),
+            ("OCR_LOW_WORD_CONFIDENCE", self.ocr_low_word_confidence),
+        ):
+            if not 0 <= value <= 100:
+                raise ValueError(f"{name} must be between 0 and 100")
+        for name, value in (
+            ("OCR_MAX_LOW_CONFIDENCE_RATIO", self.ocr_max_low_confidence_ratio),
+            ("OCR_CANDIDATE_SIMILARITY", self.ocr_candidate_similarity),
+        ):
+            if not 0 <= value <= 1:
+                raise ValueError(f"{name} must be between 0 and 1")
         if self.analysis_worker_poll_seconds <= 0:
             raise ValueError("ANALYSIS_WORKER_POLL_SECONDS must be greater than zero")
         if self.ai_job_max_attempts <= 0:

@@ -95,3 +95,54 @@ def test_ai_file_processing_timeout_must_be_positive():
 def test_ai_pdf_limit_must_be_positive():
     with pytest.raises(ValidationError, match="AI_MAX_PDF_BYTES"):
         Settings(_env_file=None, ai_max_pdf_bytes=0)
+
+
+@pytest.mark.parametrize(
+    ("setting", "environment_name", "invalid_value"),
+    [
+        ("ocr_min_mean_confidence", "OCR_MIN_MEAN_CONFIDENCE", -0.1),
+        ("ocr_min_mean_confidence", "OCR_MIN_MEAN_CONFIDENCE", 100.1),
+        ("ocr_high_confidence", "OCR_HIGH_CONFIDENCE", -0.1),
+        ("ocr_high_confidence", "OCR_HIGH_CONFIDENCE", 100.1),
+        ("ocr_low_word_confidence", "OCR_LOW_WORD_CONFIDENCE", -0.1),
+        ("ocr_low_word_confidence", "OCR_LOW_WORD_CONFIDENCE", 100.1),
+    ],
+)
+def test_ocr_confidence_thresholds_must_be_percentages(
+    setting, environment_name, invalid_value
+):
+    with pytest.raises(ValidationError, match=environment_name):
+        Settings(_env_file=None, **{setting: invalid_value})
+
+
+@pytest.mark.parametrize(
+    ("setting", "environment_name", "invalid_value"),
+    [
+        ("ocr_max_low_confidence_ratio", "OCR_MAX_LOW_CONFIDENCE_RATIO", -0.01),
+        ("ocr_max_low_confidence_ratio", "OCR_MAX_LOW_CONFIDENCE_RATIO", 1.01),
+        ("ocr_candidate_similarity", "OCR_CANDIDATE_SIMILARITY", -0.01),
+        ("ocr_candidate_similarity", "OCR_CANDIDATE_SIMILARITY", 1.01),
+    ],
+)
+def test_ocr_ratios_must_be_between_zero_and_one(
+    setting, environment_name, invalid_value
+):
+    with pytest.raises(ValidationError, match=environment_name):
+        Settings(_env_file=None, **{setting: invalid_value})
+
+
+def test_ocr_threshold_boundaries_are_valid():
+    test_settings = Settings(
+        _env_file=None,
+        ocr_min_mean_confidence=0,
+        ocr_high_confidence=100,
+        ocr_low_word_confidence=0,
+        ocr_max_low_confidence_ratio=1,
+        ocr_candidate_similarity=0,
+    )
+
+    assert test_settings.ocr_min_mean_confidence == 0
+    assert test_settings.ocr_high_confidence == 100
+    assert test_settings.ocr_low_word_confidence == 0
+    assert test_settings.ocr_max_low_confidence_ratio == 1
+    assert test_settings.ocr_candidate_similarity == 0

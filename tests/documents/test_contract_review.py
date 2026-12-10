@@ -294,6 +294,44 @@ def test_adversarial_round6_empty_kk_ocr_noise_no_crash():
     assert codes(noisy) == []
 
 
+def test_chained_clause_numbers_and_versions_not_flagged_as_dates():
+    clean = "АКТ № 31\nПО версия 2.14.35, ред. 1.12.25, прил. 1.2.15, пп. 3.1.12, 3.1.15, 3.1.35 и тармақтары 2.1.14, 2.1.25."
+    assert codes(clean) == []
+    real_dates = "АКТ № 31\nДаты поставки: 01.02.25, 15.03.25."
+    assert codes(real_dates) == [
+        ("two_digit_year", {"date": "01.02.25"}),
+        ("two_digit_year", {"date": "15.03.25"}),
+    ]
+
+
+def test_penalty_ne_dolzhna_prevyshat_recognized_as_cap():
+    text = (
+        "АКТ № 32\n"
+        "За каждый день просрочки, общая сумма неустойки по которому не должна превышать 10%, "
+        "начисляется пеня 0,1%.\n"
+        "Размер пени не должен превышать 5% за каждый день просрочки 0,1%."
+    )
+    assert codes(text) == []
+
+
+def test_consignee_and_alushy_stop_party_identifier_scan():
+    text = (
+        "АКТ № 33\n"
+        "Поставщик: ТОО «Дельта»\n"
+        "Грузополучатель: Сериков А.А., ИИН 850101300005\n"
+        "Алушы: Алиев Б.Б., ЖСН 900202300006\n"
+        "ТОО «Дельта», БИН 050640001206."
+    )
+    assert codes(text) == []
+
+
+def test_adversarial_round7_empty_and_large_ocr_noise_no_crash():
+    assert codes("") == []
+    noisy = "версия  пп. , ,  не должна превышать Грузополучатель: \n" * 400
+    assert codes(noisy) == []
+
+
+
 
 
 

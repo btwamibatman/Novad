@@ -28,7 +28,7 @@ _VAT_EXCLUDED_HINT = re.compile(r"без\s+(?:уч[её]та\s+)?НДС|ҚҚС-?
 _TOTAL_HINT = re.compile(r"итого|всего|барлығы|составляет|құрайды|цена|стоимость|сумма|сомасы", re.IGNORECASE)
 _PER_DAY = re.compile(r"кажд\w* день|за день|әрбір\s+(?:\w+\s+){0,2}күн", re.IGNORECASE)
 _PERCENT = re.compile(r"(\d+(?:[.,]\d+)?)\s*(?:%|процент\w*|пайыз\w*)", re.IGNORECASE)
-_CAP = re.compile(r"не более|не может превышать|аспайтын|аспауы|артық емес", re.IGNORECASE)
+_CAP = re.compile(r"не более|не может превышать|не\s+долж(?:на|ен|но|ны)\s+превышать|аспайтын|аспауы|артық емес", re.IGNORECASE)
 _DEADLINE_CUE = re.compile(
     r"(?:не\s+позднее|в\s+срок\s+до|"
     r"(?:постав\w*|оплат\w*|исполн\w*|выполн\w*|оказа\w*|отгруз\w*|переда\w*|срок\w*)(?:\s+\w+){0,3}\s+до\b|"
@@ -41,12 +41,20 @@ _TABLE_SUBTOTAL_OR_VAT = re.compile(
     r"|скидк\w*|жеңілдік\w*|discount|аванс\w*|предоплат\w*)",
     re.IGNORECASE,
 )
-_CLAUSE_PREFIX = re.compile(
-    r"(?:^|[^\wа-яёәіңғүұқөһ])(?:пп?\.|пункт\w*|подпункт\w*|тарма\w*|т\.|ст\.|стать\w*|бап\w*|раздел\w*|бөлім\w*|№"
-    r"|окэд|кпвэд|тн\s*вэд|код\w*|гост(?:\s+р)?|снип|санпин|ст\s+рк|ту|исо|iso)\s*$",
+_CLAUSE_KEYWORDS = (
+    r"пп?\.|пункт\w*|подпункт\w*|тарма\w*|т\.|ст\.|стать\w*|бап\w*|раздел\w*|бөлім\w*|№"
+    r"|окэд|кпвэд|тн\s*вэд|код\w*|гост(?:\s+р)?|снип|санпин|ст\s+рк|ту|исо|iso"
+    r"|верси\w*|ред\.|редакц\w*|прил\.|приложени\w*|табл\.|рис\."
+)
+_CLAUSE_PREFIX = re.compile(rf"(?:^|[^\wа-яёәіңғүұқөһ])(?:{_CLAUSE_KEYWORDS})\s*$", re.IGNORECASE)
+_CHAINED_CLAUSE_PREFIX = re.compile(
+    rf"(?:^|[^\wа-яёәіңғүұқөһ])(?:{_CLAUSE_KEYWORDS})\s+(?:\d{{1,2}}\.\d{{1,2}}\.\d{{2,4}}(?:\s*[,;]\s*|\s+(?:и|или|және|немесе)\s+))+$",
     re.IGNORECASE,
 )
-_CAP_PERCENT_BEFORE = re.compile(r"(?:не\s+более|не\s+может\s+превышать|не\s+превышающ\w*|максимум|в\s+пределах)\s*$", re.IGNORECASE)
+_CAP_PERCENT_BEFORE = re.compile(
+    r"(?:не\s+более|не\s+может\s+превышать|не\s+долж(?:на|ен|но|ны)\s+превышать|не\s+превышающ\w*|максимум|в\s+пределах)\s*$",
+    re.IGNORECASE,
+)
 _CAP_PERCENT_AFTER = re.compile(r"^\s*(?:-[дн]ан|-[дн]ен)?\s*(?:аспайтын|аспауы|артық\s+емес)", re.IGNORECASE)
 _RELATIVE_DURATION_RU = re.compile(
     r"^(?:не\s+позднее|в\s+срок\s+до|.{0,30}?\bдо)\s+"
@@ -70,7 +78,8 @@ _PARTY_NAME = re.compile(
 _OTHER_PARTY_CUE = re.compile(
     r"(?:\b(?:ИП|ЖК|КХ|ШҚ)\s+[А-ЯЁӘІҢҒҮҰҚӨҺ]"
     r"|(?:\n|^)\s*(?:Покупатель|Заказчик|Подрядчик|Исполнитель|Арендатор|Поставщик|Продавец|Арендодатель|Займодавец|Кредитор|Должник|Принципал|Агент|Комитент|Комиссионер"
-    r"|Тапсырыс беруші|Сатып алушы|Мердігер|Орындаушы|Жеткізуші|Сатушы|Жалға беруші|Қарыз беруші)\s*:)"
+    r"|Тапсырыс беруші|Сатып алушы|Мердігер|Орындаушы|Жеткізуші|Сатушы|Жалға беруші|Қарыз беруші"
+    r"|Грузоотправитель|Грузополучатель|Плательщик|Гарант|Поручитель|Получатель|Алушы|Жіберуші|Төлеуші)\s*:)"
 )
 
 SECTIONS = {
@@ -152,9 +161,11 @@ def check_identifiers(text: str, page: int | None) -> list[Finding]:
 def check_dates(text: str, page: int | None) -> list[Finding]:
     findings = []
     for match in _NUMERIC_DATE.finditer(text):
-        if _CLAUSE_PREFIX.search(text[max(0, match.start() - 20) : match.start()]):
-            continue
         line_start = text.rfind("\n", 0, match.start()) + 1
+        if _CLAUSE_PREFIX.search(text[max(0, match.start() - 20) : match.start()]) or _CHAINED_CLAUSE_PREFIX.search(
+            text[max(line_start, match.start() - 80) : match.start()]
+        ):
+            continue
         if len(match.group(3)) == 2 and not text[line_start : match.start()].strip() and re.match(r"\.\s", text[match.end() : match.end() + 2]):
             continue
         day, month, year = (int(part) for part in match.groups())

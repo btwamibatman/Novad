@@ -24,6 +24,7 @@ _DIGITS_WITH_WORDS = re.compile(rf"(?<![\d.,])({_AMOUNT})\s*%?\s*\(([^()\d]{{3,1
 _IDENTIFIER = re.compile(r"\b(ИИН|БИН|БСН|ЖСН|IIN|BIN)(?:/(?:ИИН|БИН|БСН|ЖСН))?[^\d\n]{0,12}(\d[\d  ]{8,18}\d)")
 _NUMERIC_DATE = re.compile(r"(?<![\d.])(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})(?![\d.]?\d)")
 _VAT = re.compile(r"(?:НДС|ҚҚС)(?:\s*12\s*%)?\s*[:—–-]?\s*(" + _AMOUNT + ")", re.IGNORECASE)
+_VAT_EXCLUDED_HINT = re.compile(r"без\s+НДС|ҚҚС-?сыз|ҚҚС\s+есебінсіз|сверх|кроме\s+того", re.IGNORECASE)
 _TOTAL_HINT = re.compile(r"итого|всего|барлығы|составляет|құрайды|цена|стоимость|сумма|сомасы", re.IGNORECASE)
 _PER_DAY = re.compile(r"кажд\w* день|за день|әрбір\s+(?:\w+\s+){0,2}күн", re.IGNORECASE)
 _PERCENT = re.compile(r"(\d+(?:[.,]\d+)?)\s*(?:%|процент\w*|пайыз\w*)", re.IGNORECASE)
@@ -146,7 +147,13 @@ def check_vat(text: str, page: int | None) -> list[Finding]:
                 candidates += [n for n in digit_numbers(line) if n > vat * 5]
         if not candidates:
             continue
-        if any(abs(total * 12 / 112 - vat) <= max(Decimal("1"), vat * Decimal("0.005")) for total in candidates):
+        vat_excluded = bool(_VAT_EXCLUDED_HINT.search(window))
+        tol = max(Decimal("1"), vat * Decimal("0.005"))
+        if any(
+            abs(total * 12 / 112 - vat) <= tol
+            or (vat_excluded and abs(total * Decimal("0.12") - vat) <= tol)
+            for total in candidates
+        ):
             continue
         total = max(candidates)
         findings.append(Finding("vat_mismatch", "medium", _context(text, match.start(), match.end(), 80), page, {
@@ -159,17 +166,24 @@ def check_vat(text: str, page: int | None) -> list[Finding]:
 def check_penalties(text: str, page: int | None) -> list[Finding]:
     findings = []
     for sentence in re.split(r"\n|;", text):  # contract clauses are one line each
-        if not _PER_DAY.search(sentence):
+        per_day_match = _PER_DAY.search(sentence)
+        if not per_day_match:
             continue
-        for percent in _PERCENT.finditer(sentence):
-            rate = Decimal(percent.group(1).replace(",", "."))
-            quote = " ".join(sentence.split())
-            if rate > HIGH_DAILY_PENALTY:
-                findings.append(Finding("high_daily_penalty", "medium", quote, page,
-                                        {"rate": f"{rate.normalize():f}", "yearly": f"{(rate * 365).normalize():f}"}))
-            elif not _CAP.search(sentence):
-                findings.append(Finding("uncapped_penalty", "low", quote, page, {"rate": f"{rate.normalize():f}"}))
-            break
+        percents = list(_PERCENT.finditer(sentence))
+        if not percents:
+            continue
+        # Pick the percentage closest to the "per day" phrase so earlier percentages (e.g. 100% prepay, 12% VAT) don't masquerade as the daily rate.
+        percent = min(
+            percents,
+            key=lambda m: min(abs(m.end() - per_day_match.start()), abs(per_day_match.end() - m.start())),
+        )
+        rate = Decimal(percent.group(1).replace(",", "."))
+        quote = " ".join(sentence.split())
+        if rate > HIGH_DAILY_PENALTY:
+            findings.append(Finding("high_daily_penalty", "medium", quote, page,
+                                    {"rate": f"{rate.normalize():f}", "yearly": f"{(rate * 365).normalize():f}"}))
+        elif not _CAP.search(sentence):
+            findings.append(Finding("uncapped_penalty", "low", quote, page, {"rate": f"{rate.normalize():f}"}))
     return findings
 
 
@@ -194,9 +208,9 @@ def check_deadlines_before_contract(ordered_chunks, full_text: str) -> list[Find
             for match in _DEADLINE_CUE.finditer(sentence):
                 cue = match.group(0).lower()
                 snippet = (
-                    sentence[max(0, match.start() - 60) : match.end()]
+                    sentence[max(0, match.start() - 60) : match.end()].rsplit(",", 1)[-1]
                     if cue in {"дейін", "кешіктірмей"}
-                    else sentence[match.start() : match.end() + 60]
+                    else sentence[match.start() : match.end() + 60].split(",", 1)[0]
                 )
                 earlier = [d for d in dates_in(snippet) if d < contract_date]
                 if earlier:
@@ -236,6 +250,8 @@ def check_table_totals(text: str, page: int | None) -> list[Finding]:
         if total_idx is None or total_idx < 2:
             continue
         raw_total, total_cells = rows[total_idx]
+        if _NUMERIC_DATE.search(total_cells[-1]):
+            continue
         total_nums = digit_numbers(total_cells[-1])
         if len(total_nums) != 1:
             continue
@@ -248,6 +264,9 @@ def check_table_totals(text: str, page: int | None) -> list[Finding]:
         valid = True
         for _, cells in data_rows:
             if len(cells) != len(total_cells):
+                valid = False
+                break
+            if _NUMERIC_DATE.search(cells[-1]):
                 valid = False
                 break
             nums = digit_numbers(cells[-1])

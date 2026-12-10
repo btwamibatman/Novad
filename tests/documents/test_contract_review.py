@@ -106,3 +106,34 @@ def test_party_identifier_conflict():
         "Реквизиты:\nТОО «Альфа» БИН 040540052601\nТОО «Бета» БИН 040540052611\n"
     )
     assert codes(good) == []
+
+
+def test_penalty_picks_rate_closest_to_per_day_and_ignores_earlier_vat_percent():
+    text = "ДОГОВОР\nПри просрочке товара с НДС 12% пеня 0,1% за каждый день просрочки, но не более 10%."
+    assert codes(text) == []
+
+
+def test_table_with_dates_in_last_column_is_ignored():
+    text = (
+        "АКТ\n"
+        "| Этап | Дата |\n"
+        "|---|---|\n"
+        "| Этап 1 | 15.05.2026 |\n"
+        "| Этап 2 | 20.06.2026 |\n"
+        "| Итого этапов | 2 |\n"
+    )
+    assert codes(text) == []
+
+
+def test_vat_excluded_hint_accepts_twelve_percent_on_net_amount():
+    text = "ТӨЛЕМ ШОТЫ № 19\nҚҚС-сыз сомасы: 1 000 000,00 теңге\nҚҚС 12%: 120 000,00 теңге"
+    assert codes(text) == []
+
+
+def test_relative_deadline_does_not_bleed_across_comma_into_prior_date():
+    text = (
+        "ДОГОВОР № 77\nг. Алматы, 15.05.2026 г.\n"
+        "2.1. Заказчик направляет замечания не позднее 5 рабочих дней, согласно протоколу от 10.01.2024 г."
+    )
+    assert codes(text) == []
+

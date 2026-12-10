@@ -66,7 +66,7 @@
 - **Конец:** 2026-12-10 05:45:49 +05:00
 - **Дедлайн:** 08:55
 - **Ветка:** `night/gemini-2` (от `night/gemini-1`)
-- **Число коммитов:** 17 (7 по задачам очереди + 5 кругов укрепления + отчёты)
+- **Число коммитов:** 19 (7 по задачам очереди + 6 кругов укрепления + отчёты)
   - `c8bede4` `feat(eval): add deterministic contract review golden set and evaluation harness`
   - `8ed594a` `feat(cases): add deterministic cross-document case review endpoint and UI`
   - `aeea25e` `feat(cases): add HTML and Markdown case report export with XSS escaping`
@@ -83,8 +83,10 @@
   - `dedc8b4` `fix(review): harden table headers, IP party boundaries, clause-start numbers, and kk tiyn`
   - `fc06666` `docs: update NIGHT_REPORT for night/gemini-2 hardening round 4`
   - `6e4386c` `fix(review): exclude penalty cap percents, discount rows, bez ucheta NDS, and classification codes`
+  - `939d67c` `docs: update NIGHT_REPORT for night/gemini-2 hardening round 5`
+  - `b7a3acc` `fix(review): exclude technical standards, past rendered-service deadlines, and seller/lessor party cues`
 - **Исходные тесты:** бэкенд 332, фронтенд 84.
-- **Итоговые тесты:** бэкенд 360, фронтенд 90.
+- **Итоговые тесты:** бэкенд 364, фронтенд 90.
 
 ## Задачи (Ночь 2)
 
@@ -160,12 +162,20 @@
     - Исправлены 4 потенциальных ложных срабатывания в `contract_review.py`: исключение процентов ограничения (`_CAP_PERCENT_BEFORE` / `_CAP_PERCENT_AFTER`) при выборе суточной ставки в `check_penalties`; пропуск строк скидок/авансов и отрицательных значений в `check_table_totals`; учёт `без учета НДС` в `_VAT_EXCLUDED_HINT`; пропуск классификационных кодов (`ТН ВЭД`, `ОКЭД`, `КПВЭД`) в `_CLAUSE_PREFIX`.
     - Добавлены 5 unit-тестов в `tests/documents/test_contract_review.py` (включая самопроверку на смешанном OCR-шуме).
 
+13. **Укрепление (круг 6) — сделано**
+    - Коммит: `b7a3acc`
+    - Файлы: `app/services/documents/contract_review.py`, `eval/review_golden/clean_{27..30}*`, `tests/documents/test_contract_review.py`
+    - Добавлены 4 сложных документа-ловушки (`clean_27`–`clean_30`: стандарты `ГОСТ` / `ГОСТ Р` / `СНиП` / `СанПиН` / `СТ РК` / `ТУ` / `ISO`, формулировки прошедших услуг/поставок `оказанные до` / `поставленные до` / `дейін көрсетілген`, роли сторон `Продавец:` / `Арендодатель:` перед ИИН физлица после юрлица, смешанный kk+OCR-шум с дробными тиынами `тн.`, `ҚҚС-сыз` и строкой скидки `Жеңілдік`).
+    - До/после на 52 документах `eval.review_eval`: до правок `TP=22, FP=10, FN=0` (`Prec=0.688, Rec=1.000, F1=0.815`); после правок `TP=22, FP=0, FN=0` (`Prec=1.000, Rec=1.000, F1=1.000`).
+    - Исправлены 3 ложных срабатывания в `contract_review.py`: добавлены префиксы техстандартов в `_CLAUSE_PREFIX` (`check_dates`); исключены причастия прошедшего времени `_PAST_PARTICIPLE_RU` / `_PAST_PARTICIPLE_KK` в `check_deadlines_before_contract`; расширен `_OTHER_PARTY_CUE` ролями `Поставщик`, `Продавец`, `Арендодатель` и казахскими аналогами в `check_party_identifier_conflict`.
+    - Добавлены 4 unit-теста в `tests/documents/test_contract_review.py` (включая самопроверку на пустой ввод и kk+OCR-шум).
+
 ## Результаты проверок (Ночь 2, после последнего изменения кода)
-- **Бэкенд (`pytest -q`):** `360 passed` (было 332 → стало 360).
+- **Бэкенд (`pytest -q`):** `364 passed` (было 332 → стало 364).
 - **Фронтенд (`npm test`):** `17 passed` файлов, `90 passed` тестов (было 84 → стало 90).
 - **Сборка фронтенда (`npm run build`):** OK (`vue-tsc` + `vite build`, `built in 505ms`).
 - **Python compileall (`compileall -q app eval`):** OK.
-- **Eval `review_eval` (48 документов):** `TP=22, FP=0, FN=0`, `Precision=1.000, Recall=1.000, F1=1.000`.
+- **Eval `review_eval` (52 документов):** `TP=22, FP=0, FN=0`, `Precision=1.000, Recall=1.000, F1=1.000`.
 - **Eval replay (`eval/cassettes/baseline.jsonl`):** OK, `F1 reliable overall = 0.73` (временные `eval/runs/check.*` удалены).
 
 ## Проблемы, упёршиеся в стоп-правило, и вопросы владельцу

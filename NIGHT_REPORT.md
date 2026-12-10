@@ -63,10 +63,10 @@
 # Ночь 2 (Novad)
 
 - **Старт:** 2026-12-10 05:25:45 +05:00
-- **Конец:** 2026-12-10 06:12:00 +05:00
+- **Конец:** 2026-12-10 06:15:13 +05:00
 - **Дедлайн:** 08:55
 - **Ветка:** `night/gemini-2` (от `night/gemini-1`)
-- **Число коммитов:** 28 (7 по задачам очереди + 11 кругов укрепления + отчёты)
+- **Число коммитов:** 30 (7 по задачам очереди + 12 кругов укрепления + отчёты)
   - `c8bede4` `feat(eval): add deterministic contract review golden set and evaluation harness`
   - `8ed594a` `feat(cases): add deterministic cross-document case review endpoint and UI`
   - `aeea25e` `feat(cases): add HTML and Markdown case report export with XSS escaping`
@@ -94,8 +94,10 @@
   - `79a0c11` `docs: update NIGHT_REPORT for night/gemini-2 hardening round 9`
   - `8409dd8` `fix(review): handle preamble director IIN, dotless clause starts, accounting codes, and USD/EUR cents`
   - `98142fb` `fix(review): skip separatorless table headers with year and recognize kk molsherinen penalty caps`
+  - `23d6ca0` `docs: update NIGHT_REPORT for night/gemini-2 hardening rounds 10-11`
+  - `6b2ab4a` `fix(review): handle word-form cents, VAT year/percent, and billing period deadlines`
 - **Исходные тесты:** бэкенд 332, фронтенд 84.
-- **Итоговые тесты:** бэкенд 384, фронтенд 90.
+- **Итоговые тесты:** бэкенд 388, фронтенд 90.
 
 ## Задачи (Ночь 2)
 
@@ -219,12 +221,20 @@
     - Исправлены 2 потенциальных ложных срабатывания в `contract_review.py`: добавлено распознавание строки заголовка таблицы без разделителя (`_TABLE_HEADER_CELL` + буквенный текст в последнем столбце в `check_table_totals`); добавлено `(?:мөлшерінен\s+)?` в `_CAP_PERCENT_AFTER` (`check_penalties`).
     - Добавлены 3 unit-теста в `tests/documents/test_contract_review.py` (включая проверку сохранения `table_total_mismatch` и самопроверку на пустой ввод и табличный шум).
 
+19. **Укрепление (круг 12) — сделано**
+    - Коммит: `6b2ab4a`
+    - Файлы: `app/services/documents/contract_review.py`, `eval/review_golden/clean_{50..53}*`, `tests/documents/test_contract_review.py`
+    - Добавлены 4 сложных документа-ловушки (`clean_50`–`clean_53`: копейки/тиыны прописью после скобок `... тенге пятьдесят тиын` / `... теңге жиырма бес тиын` / `... рублей пять копеек`, год и ставка после НДС `НДС 2026 года` / `НДС 100%`, расчётный период `Оплата за период до 01.02.2026 года` до даты договора, смешанный ru/kk текст с таблицей без итога).
+    - До/после на 75 документах `eval.review_eval`: до правок `TP=22, FP=10, FN=0` (`Prec=0.688, Rec=1.000, F1=0.815`); после правок `TP=22, FP=0, FN=0` (`Prec=1.000, Rec=1.000, F1=1.000`).
+    - Исправлены 3 ложных срабатывания в `contract_review.py`: разбор дробной части прописью после закрывающей скобки через `words_to_numbers` в `check_amount_words` (окно `tail` расширено до 60 символов); пропуск лет и процентов сразу после числа в `check_vat` (`%|пайыз|процент|г.|года|ж.|жыл`); пропуск расчётных периодов `_BILLING_PERIOD_RU` (`за [отчетный] период до ...`) в `check_deadlines_before_contract`.
+    - Добавлены 4 unit-теста в `tests/documents/test_contract_review.py` (включая проверку сохранения истинных срабатываний и самопроверку на пустой ввод и смешанный ru/kk шум).
+
 ## Результаты проверок (Ночь 2, после последнего изменения кода)
-- **Бэкенд (`pytest -q`):** `384 passed` (было 332 → стало 384).
+- **Бэкенд (`pytest -q`):** `388 passed` (было 332 → стало 388).
 - **Фронтенд (`npm test`):** `17 passed` файлов, `90 passed` тестов (было 84 → стало 90).
 - **Сборка фронтенда (`npm run build`):** OK (`vue-tsc` + `vite build`, `built in 559ms`).
 - **Python compileall (`compileall -q app eval`):** OK.
-- **Eval `review_eval` (71 документ):** `TP=22, FP=0, FN=0`, `Precision=1.000, Recall=1.000, F1=1.000`.
+- **Eval `review_eval` (75 документов):** `TP=22, FP=0, FN=0`, `Precision=1.000, Recall=1.000, F1=1.000`.
 - **Eval replay (`eval/cassettes/baseline.jsonl`):** OK, `F1 reliable overall = 0.73` (временные `eval/runs/check.*` удалены).
 
 ## Проблемы, упёршиеся в стоп-правило, и вопросы владельцу

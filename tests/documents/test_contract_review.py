@@ -493,6 +493,53 @@ def test_adversarial_round11_empty_and_large_table_noise_no_crash():
     assert codes(noisy) == []
 
 
+def test_amount_words_fractional_in_words_after_parentheses():
+    clean = (
+        "АКТ № 50\n"
+        "1 250 000,50 (один миллион двести пятьдесят тысяч) тенге пятьдесят тиын.\n"
+        "500 000,25 (бес жүз мың теңге) жиырма бес тиын.\n"
+    )
+    assert codes(clean) == []
+    bad = "АКТ № 50\n1 250 000,50 (один миллион двести пятьдесят тысяч) тенге двадцать тиын."
+    assert [c for c, _ in codes(bad)] == ["amount_words_mismatch"]
+
+
+def test_vat_year_and_percent_not_flagged_as_vat_mismatch():
+    clean = (
+        "АКТ № 51\n"
+        "Общая стоимость: 1 000 000 тенге.\n"
+        "Ставка НДС 2026 года применяется при реализации; экспорт НДС 100%."
+    )
+    assert codes(clean) == []
+    bad = "АКТ № 51\nОбщая стоимость: 1 000 000 тенге.\nНДС 50 000 тенге."
+    assert [c for c, _ in codes(bad)] == ["vat_mismatch"]
+
+
+def test_billing_period_before_contract_not_flagged_as_deadline():
+    clean = (
+        "Договор № 52 от 15.02.2026 г.\n"
+        "1. Оплата за период до 01.02.2026 года производится не позднее 20.03.2026 года.\n"
+        "2. Оплата, ответственность, споры, форс-мажор, срок действия, реквизиты."
+    )
+    assert codes(clean) == []
+    bad = (
+        "Договор № 52 от 15.02.2026 г.\n"
+        "1. Оплата производится до 01.02.2026 года.\n"
+        "2. Оплата, ответственность, споры, форс-мажор, срок действия, реквизиты."
+    )
+    assert [c for c, _ in codes(bad)] == ["deadline_before_contract"]
+
+
+def test_adversarial_round12_empty_and_large_mixed_noise_no_crash():
+    assert codes("") == []
+    noisy = (
+        "750 000,40 (семьсот пятьдесят тысяч) тенге сорок тиын; "
+        "НДС 2026 года; оплата за период до 01.02.2026 г.\n"
+    ) * 300
+    assert codes(noisy) == []
+
+
+
 
 
 

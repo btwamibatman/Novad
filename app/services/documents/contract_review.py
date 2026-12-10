@@ -144,6 +144,11 @@ def document_kind(text: str) -> str:
     return "addendum" if ADDENDUM_TITLE.search(head) else "contract"
 
 
+_FRACTION_UNIT = re.compile(r"(?:/100\b|тиын\w*|тійін\w*|тн\.?|коп\w*|цент\w*|евроцент\w*)", re.IGNORECASE)
+_CURRENCY_UNIT = re.compile(r"(?:тенге|теңге|тг\.?|руб\w*|доллар\w*(?:\s+США)?|евро|usd|eur)", re.IGNORECASE)
+_BILLING_PERIOD_RU = re.compile(r"\bза\s+(?:\w+\s+){0,2}период\b", re.IGNORECASE)
+
+
 def check_amount_words(text: str, page: int | None) -> list[Finding]:
     findings = []
     for match in _DIGITS_WITH_WORDS.finditer(text):
@@ -156,13 +161,18 @@ def check_amount_words(text: str, page: int | None) -> list[Finding]:
             if frac > 0 and Decimal(int(digits)) == words[0].normalize():
                 cents = int((frac * 100).to_integral_value())
                 inside = match.group(2)
-                tail = text[match.end() : match.end() + 40]
-                has_currency_inside = bool(re.search(r"(?:тенге|теңге|тг\.?|руб\w*|доллар\w*(?:\s+США)?|евро|usd|eur)\s*$", inside, re.IGNORECASE))
+                tail = text[match.end() : match.end() + 60]
+                has_currency_inside = bool(re.search(rf"{_CURRENCY_UNIT.pattern}\s*$", inside, re.IGNORECASE))
                 if (
-                    re.search(rf"(?:тенге|теңге|тг\.?|руб\w*|доллар\w*(?:\s+США)?|евро|usd|eur)[,\s]+0?{cents}\s*(?:/100\b|тиын|тійін|тн\.?|коп\w*|цент\w*|евроцент\w*)", tail, re.IGNORECASE)
-                    or (has_currency_inside and re.match(rf"^[,\s]*0?{cents}\s*(?:/100\b|тиын|тійін|тн\.?|коп\w*|цент\w*|евроцент\w*)", tail, re.IGNORECASE))
+                    re.search(rf"{_CURRENCY_UNIT.pattern}[,\s]+0?{cents}\s*{_FRACTION_UNIT.pattern}", tail, re.IGNORECASE)
+                    or (has_currency_inside and re.match(rf"^[,\s]*0?{cents}\s*{_FRACTION_UNIT.pattern}", tail, re.IGNORECASE))
                 ):
                     continue
+                frac_match = _FRACTION_UNIT.search(tail)
+                if frac_match and (has_currency_inside or _CURRENCY_UNIT.search(tail[: frac_match.start()])):
+                    tail_words = words_to_numbers(tail[: frac_match.start()])
+                    if len(tail_words) == 1 and tail_words[0] == Decimal(cents):
+                        continue
             findings.append(Finding(
                 "amount_words_mismatch", "high", _context(text, match.start(), match.end()), page,
                 {"digits": f"{digits.normalize():f}", "words": f"{words[0].normalize():f}"},
@@ -216,6 +226,8 @@ def check_dates(text: str, page: int | None) -> list[Finding]:
 def check_vat(text: str, page: int | None) -> list[Finding]:
     findings = []
     for match in _VAT.finditer(text):
+        if re.match(r"\s*(?:%|пайыз\w*|процент\w*|г\.|года\b|ж\.|жыл\w*\b)", text[match.end() : match.end() + 15], re.IGNORECASE):
+            continue
         vat = _amount(match.group(1))
         if vat is None or vat < 100:
             continue  # "12" of "12%" or a rate, not an amount
@@ -300,6 +312,8 @@ def check_deadlines_before_contract(ordered_chunks, full_text: str) -> list[Find
                     found = dates_in(before_cue)[-1:]
                 else:
                     if _PAST_PARTICIPLE_RU.match(match.group(0)):
+                        continue
+                    if _BILLING_PERIOD_RU.search(sentence[max(0, match.start() - 35) : match.end()]):
                         continue
                     snippet = sentence[match.start() : match.end() + 60].split(",", 1)[0]
                     if _RELATIVE_DURATION_RU.match(snippet):

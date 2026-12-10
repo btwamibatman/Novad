@@ -364,6 +364,18 @@ button {
   color: var(--danger);
 }
 
+.button.ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-soft);
+}
+
+.button.ghost:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--surface-2);
+  color: var(--text);
+}
+
 .button.small {
   min-height: 36px;
   padding: 0 10px;
@@ -1086,7 +1098,33 @@ tbody tr[data-document-id]:hover {
 
 .job-progress progress {
   width: 100%;
-  accent-color: var(--accent);
+}
+
+/* Themed progress bars: the native track is bright white in dark mode. */
+progress {
+  appearance: none;
+  height: 6px;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--surface-2);
+  color: var(--accent);
+}
+
+progress::-webkit-progress-bar {
+  background: var(--surface-2);
+  border-radius: 999px;
+}
+
+progress::-webkit-progress-value {
+  background: var(--accent);
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+progress::-moz-progress-bar {
+  background: var(--accent);
+  border-radius: 999px;
 }
 
 @media (max-width: 900px) {

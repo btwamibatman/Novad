@@ -965,7 +965,7 @@ onBeforeUnmount(() => {
             <a v-if="job.status === 'completed' && job.result_filename" class="button" :href="toolsApi.downloadUrl(job.id)" :aria-label="t('tools.refinement.download_file', { filename: job.result_filename })">{{ t('tools.refinement.download') }}</a>
             <button v-else-if="job.status === 'review'" class="button" type="button" @click="openJob(job)">{{ t('tools.refinement.review') }}</button>
             <button v-else-if="job.status === 'failed'" class="button" type="button" @click="openJob(job)">{{ t('tools.refinement.open_tool') }}</button>
-            <button v-if="!isActiveJob(job)" class="button history-hide" type="button" :disabled="updatingHistory !== null" @click="setHistoryHidden(job, !job.hidden_from_history)">{{ t(job.hidden_from_history ? 'tools.history.restore' : 'tools.history.hide') }}</button>
+            <button v-if="!isActiveJob(job)" class="button ghost small history-hide" type="button" :disabled="updatingHistory !== null" @click="setHistoryHidden(job, !job.hidden_from_history)">{{ t(job.hidden_from_history ? 'tools.history.restore' : 'tools.history.hide') }}</button>
           </div>
         </article>
       </div>
@@ -978,8 +978,9 @@ onBeforeUnmount(() => {
 .tools-page { gap: 20px; }
 .tools-intro h2 { margin: 0; }
 .tools-intro p { margin: 6px 0 0; color: var(--text-soft); }
-.tool-tabs { display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid var(--border-soft); }
-.tool-tab { min-height: 44px; padding: 10px 18px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--text-soft); font: inherit; font-weight: 600; cursor: pointer; }
+.tool-tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border-soft); overflow-x: auto; scrollbar-width: none; }
+.tool-tabs::-webkit-scrollbar { display: none; }
+.tool-tab { flex: 0 0 auto; white-space: nowrap; min-height: 44px; padding: 10px 18px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--text-soft); font: inherit; font-weight: 600; cursor: pointer; }
 .tool-tab.active { border-bottom-color: var(--accent); color: var(--accent); }
 .tool-source { display: grid; gap: 12px; }
 .source-summary { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
@@ -1035,7 +1036,7 @@ onBeforeUnmount(() => {
 .job-progress span { font-size: 14px; }
 .recent-tasks { border-top: 1px solid var(--border-soft); padding-top: 20px; }
 .recent-tasks h3 { margin: 0 0 16px; }
-.task-row, .task-column-headings { display: grid; grid-template-columns: minmax(180px, 2fr) minmax(110px, 1fr) minmax(120px, 1fr) minmax(180px, 1.4fr) 115px; align-items: start; gap: 16px; }
+.task-row, .task-column-headings { display: grid; grid-template-columns: minmax(180px, 2fr) minmax(110px, 1fr) minmax(120px, 1fr) minmax(180px, 1.4fr) 180px; align-items: start; gap: 16px; }
 .task-column-headings { padding: 0 0 12px; color: var(--text-soft); font-size: 14px; }
 .task-row { padding: 18px 0; border-top: 1px solid var(--border-soft); font-size: 14px; }
 .task-filename { color: var(--text); font-size: 15px; }
@@ -1046,7 +1047,8 @@ onBeforeUnmount(() => {
 .task-badge.failed { color: var(--danger); background: var(--danger-soft); }
 .task-badge.review { color: var(--warning); background: var(--warning-soft); }
 .task-action { justify-self: end; display: grid; gap: 8px; }
-.task-action .button { font-size: 14px; }
+.task-action .button { font-size: 14px; white-space: nowrap; }
+.task-action .history-hide { min-height: 32px; font-weight: 500; }
 .task-error { margin: 0; color: var(--danger); line-height: 1.55; overflow-wrap: anywhere; }
 .task-error > .button { margin-left: 8px; }
 .task-result summary { cursor: pointer; color: var(--text-soft); }
@@ -1065,14 +1067,16 @@ onBeforeUnmount(() => {
   .operation-surface > .panel-body, .conversion-operation { padding: 18px; }
   .check-card span { grid-template-columns: 1fr; gap: 4px; }
   .conversion-operation + .conversion-operation { border-left: 0; border-top: 1px solid var(--border-soft); }
-  .source-summary, .review-toolbar { align-items: flex-start; flex-direction: column; }
+  .source-summary, .review-toolbar { align-items: stretch; flex-direction: column; }
+  .source-actions { display: grid; grid-template-columns: 1fr 1fr; }
   .task-row { grid-template-columns: minmax(0, 1fr) auto; gap: 10px 12px; }
   .task-filename { grid-column: 1 / -1; }
   .task-operation { grid-column: 1; grid-row: 2; }
   .task-status { grid-column: 1; grid-row: 3; }
   .task-result { grid-column: 1 / -1; grid-row: 4; }
   .task-action { grid-column: 2; grid-row: 2 / 4; }
-  .tool-tab { padding-inline: 11px; }
+  .tool-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; }
+  .tool-tab { padding-inline: 6px; white-space: normal; line-height: 1.25; text-align: center; }
   .apply-bar .button { margin-left: 0; }
 }
 </style>

@@ -48,7 +48,7 @@ _CLAUSE_KEYWORDS = (
 )
 _CLAUSE_PREFIX = re.compile(rf"(?:^|[^\wа-яёәіңғүұқөһ])(?:{_CLAUSE_KEYWORDS})\s*$", re.IGNORECASE)
 _CHAINED_CLAUSE_PREFIX = re.compile(
-    rf"(?:^|[^\wа-яёәіңғүұқөһ])(?:{_CLAUSE_KEYWORDS})\s+(?:\d{{1,2}}\.\d{{1,2}}\.\d{{2,4}}(?:\s*[,;]\s*|\s+(?:и|или|және|немесе)\s+))+$",
+    rf"(?:^|[^\wа-яёәіңғүұқөһ])(?:{_CLAUSE_KEYWORDS})\s*(?:\d{{1,2}}\.\d{{1,2}}\.\d{{2,4}}(?:\s*[,;\-–—]\s*|\s+(?:и|или|және|немесе)\s+))+$",
     re.IGNORECASE,
 )
 _CAP_PERCENT_BEFORE = re.compile(
@@ -79,7 +79,8 @@ _OTHER_PARTY_CUE = re.compile(
     r"(?:\b(?:ИП|ЖК|КХ|ШҚ)\s+[А-ЯЁӘІҢҒҮҰҚӨҺ]"
     r"|(?:\n|^)\s*(?:Покупатель|Заказчик|Подрядчик|Исполнитель|Арендатор|Поставщик|Продавец|Арендодатель|Займодавец|Кредитор|Должник|Принципал|Агент|Комитент|Комиссионер"
     r"|Тапсырыс беруші|Сатып алушы|Мердігер|Орындаушы|Жеткізуші|Сатушы|Жалға беруші|Қарыз беруші"
-    r"|Грузоотправитель|Грузополучатель|Плательщик|Гарант|Поручитель|Получатель|Алушы|Жіберуші|Төлеуші)\s*:)"
+    r"|Грузоотправитель|Грузополучатель|Плательщик|Гарант|Поручитель|Получатель|Алушы|Жіберуші|Төлеуші"
+    r"|Директор|Генеральный директор|Руководитель|Представитель|Подписант|Басшы|Басшысы|Директоры|Өкіл|Өкілі)\s*:)"
 )
 
 SECTIONS = {
@@ -136,8 +137,13 @@ def check_amount_words(text: str, page: int | None) -> list[Finding]:
             frac = digits - int(digits)
             if frac > 0 and Decimal(int(digits)) == words[0].normalize():
                 cents = int((frac * 100).to_integral_value())
+                inside = match.group(2)
                 tail = text[match.end() : match.end() + 40]
-                if re.search(rf"(?:тенге|теңге|тг\.?|руб\w*)[,\s]+0?{cents}\s*(?:тиын|тійін|тн\.?|коп)", tail, re.IGNORECASE):
+                has_currency_inside = bool(re.search(r"(?:тенге|теңге|тг\.?|руб\w*)\s*$", inside, re.IGNORECASE))
+                if (
+                    re.search(rf"(?:тенге|теңге|тг\.?|руб\w*)[,\s]+0?{cents}\s*(?:тиын|тійін|тн\.?|коп)", tail, re.IGNORECASE)
+                    or (has_currency_inside and re.match(rf"^[,\s]*0?{cents}\s*(?:тиын|тійін|тн\.?|коп)", tail, re.IGNORECASE))
+                ):
                     continue
             findings.append(Finding(
                 "amount_words_mismatch", "high", _context(text, match.start(), match.end()), page,
@@ -316,7 +322,7 @@ def check_table_totals(text: str, page: int | None) -> list[Finding]:
         if total_idx is None or total_idx < 2:
             continue
         raw_total, total_cells = rows[total_idx]
-        if _NUMERIC_DATE.search(total_cells[-1]):
+        if _NUMERIC_DATE.search(total_cells[-1]) or "%" in total_cells[-1]:
             continue
         total_nums = digit_numbers(total_cells[-1])
         if len(total_nums) != 1:
@@ -334,7 +340,7 @@ def check_table_totals(text: str, page: int | None) -> list[Finding]:
             if len(cells) != len(total_cells):
                 valid = False
                 break
-            if _NUMERIC_DATE.search(cells[-1]) or re.match(r"^\s*[-−]\s*\d", cells[-1]):
+            if _NUMERIC_DATE.search(cells[-1]) or "%" in cells[-1] or re.match(r"^\s*[-−]\s*\d", cells[-1]):
                 valid = False
                 break
             nums = digit_numbers(cells[-1])

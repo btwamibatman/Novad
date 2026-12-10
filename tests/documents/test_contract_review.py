@@ -331,6 +331,57 @@ def test_adversarial_round7_empty_and_large_ocr_noise_no_crash():
     assert codes(noisy) == []
 
 
+def test_amount_words_currency_inside_parens_with_tiyn():
+    ok = (
+        "АКТ № 35\n"
+        "Сумма: 1 250 000,50 (один миллион двести пятьдесят тысяч тенге) 50 тиын.\n"
+        "Сомасы: 2 500 000,75 (екі миллион бес жүз мың теңге) 75 тиын."
+    )
+    assert codes(ok) == []
+    bad = "АКТ № 35\nСумма: 1 250 000,50 (один миллион тенге) 50 тиын."
+    assert [c for c, _ in codes(bad)] == ["amount_words_mismatch"]
+
+
+def test_chained_clauses_nospace_and_ranges_not_dates():
+    text = (
+        "АКТ № 36\n"
+        "Согласно пп.3.1.12, 3.1.15 и пп. 3.1.18 - 3.1.35.\n"
+        "По п. 2.1.14–2.1.25 и тармақтары 4.1.12-4.1.25."
+    )
+    assert codes(text) == []
+    assert [c for c, _ in codes("АКТ № 36\nДата: 01.02.25.")] == ["two_digit_year"]
+
+
+def test_table_with_percent_last_column_skipped():
+    text = (
+        "АКТ № 37\n"
+        "| Этап | Сумма | НДС |\n"
+        "| --- | --- | --- |\n"
+        "| Этап 1 | 500 000 | 12% |\n"
+        "| Этап 2 | 500 000 | 12% |\n"
+        "| Итого | 1 000 000 | 12% |\n"
+    )
+    assert codes(text) == []
+
+
+def test_director_iin_in_requisites_not_party_conflict():
+    text = (
+        "АКТ № 38\n"
+        "Покупатель: ТОО «Омега», БИН 050640001206.\n"
+        "Покупатель: ТОО «Омега»\n"
+        "Директор: Сериков А.Б., ИИН 850101300104\n"
+        "БИН 050640001206."
+    )
+    assert codes(text) == []
+
+
+def test_adversarial_round8_empty_and_large_ocr_noise_no_crash():
+    assert codes("") == []
+    noisy = "пп.3.1.12 - 3.1.35 Директор: 12% (тенге) 50 тиын\n" * 400
+    assert codes(noisy) == []
+
+
+
 
 
 

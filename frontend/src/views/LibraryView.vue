@@ -108,7 +108,7 @@ async function restore(): Promise<void> {
 </script>
 
 <template>
-  <main class="library-page">
+  <main class="library-page page-stack">
     <section class="panel">
       <div class="panel-body">
         <h2>{{ t('library.title') }}</h2>
@@ -159,13 +159,15 @@ async function restore(): Promise<void> {
         <h2>{{ t('library.pseudo.title') }}</h2>
         <p class="section-help">{{ t('library.pseudo.intro') }}</p>
         <label for="pseudo-document">{{ t('library.pseudo.document') }}</label>
-        <select id="pseudo-document" v-model="pseudoDocumentId">
-          <option :value="null" disabled>—</option>
-          <option v-for="doc in processed" :key="doc.id" :value="doc.id">{{ doc.filename }}</option>
-        </select>
-        <button class="button primary" type="button" :disabled="pseudoBusy || pseudoDocumentId === null" @click="createPseudonymizedCopy">
-          {{ t('library.pseudo.create') }}
-        </button>
+        <div class="inline-row">
+          <select id="pseudo-document" v-model="pseudoDocumentId">
+            <option :value="null" disabled>—</option>
+            <option v-for="doc in processed" :key="doc.id" :value="doc.id">{{ doc.filename }}</option>
+          </select>
+          <button class="button primary" type="button" :disabled="pseudoBusy || pseudoDocumentId === null" @click="createPseudonymizedCopy">
+            {{ t('library.pseudo.create') }}
+          </button>
+        </div>
         <template v-if="pseudo">
           <p class="control-help">{{ t('library.pseudo.entities', { count: pseudo.entity_count }) }}</p>
           <button class="button" type="button" @click="download(`${pseudo.filename}.pseudonymized.txt`, pseudo.text, 'text/plain')">{{ t('library.pseudo.download_text') }}</button>
@@ -192,11 +194,14 @@ async function restore(): Promise<void> {
 </template>
 
 <style scoped>
-.library-page { display: grid; gap: 24px; max-width: 960px; margin: 0 auto; padding: 24px; }
-.library-form, .panel-body { display: grid; gap: 12px; }
-.library-check { display: flex; gap: 8px; align-items: flex-start; }
-.library-conclusion { border-top: 1px solid var(--border, #d0d7de); padding-top: 12px; }
-blockquote { margin: 8px 0; padding-left: 12px; border-left: 3px solid var(--border, #d0d7de); }
-blockquote footer { font-size: 0.85em; opacity: 0.75; }
-.library-restored { white-space: pre-wrap; word-break: break-word; }
+.library-form { display: grid; gap: 12px; }
+.library-check { display: flex; gap: 8px; align-items: flex-start; font-weight: 400; color: var(--text); }
+.inline-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.inline-row select { flex: 1 1 260px; }
+.library-conclusion { border-top: 1px solid var(--border-soft); padding-top: 12px; }
+.library-restored {
+  white-space: pre-wrap; word-break: break-word; margin: 0;
+  padding: 12px; border: 1px solid var(--border-soft); border-radius: var(--radius-md); background: var(--surface-2);
+}
+.key-warning { padding: 12px 14px; border-left: 3px solid var(--warning); border-radius: 0 var(--radius-md) var(--radius-md) 0; background: var(--warning-soft); }
 </style>

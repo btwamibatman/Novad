@@ -244,7 +244,7 @@ onBeforeUnmount(stopPoll)
 </script>
 
 <template>
-  <main class="cases-page">
+  <main class="cases-page page-stack">
     <!-- List of cases -->
     <section v-if="caseId === null" class="panel">
       <div class="panel-body">
@@ -256,10 +256,13 @@ onBeforeUnmount(stopPoll)
           <button class="button primary" type="submit" :disabled="!newName.trim()">{{ t('cases.create') }}</button>
         </form>
         <p v-if="!cases.length" class="control-help">{{ t('cases.empty') }}</p>
-        <ul class="case-list">
+        <ul v-if="cases.length" class="case-cards">
           <li v-for="item in cases" :key="item.id">
-            <RouterLink :to="`/cases/${item.id}`">{{ item.name }}</RouterLink>
-            <span class="control-help">{{ t('cases.documents_count', { count: item.documents_count }) }}</span>
+            <RouterLink class="case-card" :to="`/cases/${item.id}`">
+              <span class="case-card-name">{{ item.name }}</span>
+              <span class="case-card-meta">{{ t('cases.documents_count', { count: item.documents_count }) }}</span>
+              <span class="case-card-arrow" aria-hidden="true">→</span>
+            </RouterLink>
           </li>
         </ul>
 
@@ -282,7 +285,7 @@ onBeforeUnmount(stopPoll)
     <template v-else-if="detail">
       <section class="panel">
         <div class="panel-body">
-          <RouterLink to="/cases">← {{ t('cases.back') }}</RouterLink>
+          <RouterLink class="back-link" to="/cases">← {{ t('cases.back') }}</RouterLink>
           <form v-if="renaming" class="inline-form" @submit.prevent="saveRename">
             <label class="visually-hidden" for="case-rename">{{ t('cases.rename') }}</label>
             <input id="case-rename" v-model="renameValue" maxlength="120" />
@@ -295,9 +298,10 @@ onBeforeUnmount(stopPoll)
           </div>
 
           <h3>{{ t('cases.documents') }}</h3>
-          <ul class="case-list">
+          <p v-if="!detail.documents.length" class="empty-note">{{ t('cases.no_documents') }}</p>
+          <ul v-if="detail.documents.length" class="case-list doc-list">
             <li v-for="doc in detail.documents" :key="doc.document_id">
-              <span>{{ doc.filename }}</span>
+              <span class="doc-name">{{ doc.filename }}</span>
               <span v-if="doc.extract_status === 'pending' || doc.extract_status === 'running'" class="control-help" role="status">
                 {{ t(`cases.extract_status.${doc.extract_status}`, { progress: doc.extract_progress ?? 0 }) }}
               </span>
@@ -316,11 +320,12 @@ onBeforeUnmount(stopPoll)
             </select>
             <button class="button" type="button" :disabled="selectedDocument === null" @click="addDocument">{{ t('cases.add') }}</button>
           </div>
-          <div class="inline-form">
+          <div class="inline-form case-actions">
             <button class="button primary" type="button" :disabled="busy || !detail.documents.length" @click="analyze">
               {{ busy ? t('cases.analyzing') : t('cases.analyze') }}
             </button>
-            <select v-model="reportFormat" aria-label="Report format">
+            <span class="spacer" aria-hidden="true"></span>
+            <select v-model="reportFormat" class="report-format" aria-label="Report format">
               <option value="html">HTML</option>
               <option value="docx">Word (DOCX)</option>
               <option value="md">Markdown</option>
@@ -387,6 +392,7 @@ onBeforeUnmount(stopPoll)
           </ul>
 
           <h3>{{ t('cases.facts') }}</h3>
+          <p v-if="!detail.facts.length" class="control-help">{{ t('cases.no_facts') }}</p>
           <table v-if="detail.facts.length" class="facts-table">
             <thead>
               <tr><th></th><th>{{ t('cases.fact_value') }}</th><th>{{ t('cases.fact_source') }}</th><th></th><th></th></tr>
@@ -451,35 +457,75 @@ onBeforeUnmount(stopPoll)
             </article>
             <p v-if="!answer.conclusions?.length">{{ answer.answer }}</p>
           </div>
-          <button class="button danger-text" type="button" :disabled="busy" @click="removeCase">{{ t('cases.delete') }}</button>
         </div>
       </section>
+
+      <div class="danger-zone">
+        <button class="button danger-text" type="button" :disabled="busy" @click="removeCase">{{ t('cases.delete') }}</button>
+      </div>
     </template>
   </main>
 </template>
 
 <style scoped>
-.cases-page { display: grid; gap: 24px; max-width: 960px; margin: 0 auto; padding: 24px; }
-.panel-body, .library-form { display: grid; gap: 12px; }
-.inline-form { display: flex; gap: 8px; flex-wrap: wrap; }
+.inline-form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .inline-form input, .inline-form select { flex: 1 1 220px; }
-.inline-check { display: flex; gap: 8px; align-items: flex-start; }
-.case-list { list-style: none; padding: 0; display: grid; gap: 8px; }
-.case-list li { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-.contradiction { border-left: 4px solid #d1242f; padding: 4px 12px; background: rgba(209, 36, 47, 0.06); }
-.deadline-badge { padding: 2px 8px; border-radius: 12px; font-size: 0.85em; font-weight: 600; }
-.deadline-badge.overdue { background: rgba(209, 36, 47, 0.14); color: #cf222e; }
-.deadline-badge.soon { background: rgba(191, 135, 0, 0.16); color: #9a6700; }
-.deadline-badge.later { background: rgba(9, 105, 218, 0.12); color: #0969da; }
-blockquote { margin: 4px 0; padding-left: 12px; border-left: 3px solid var(--border, #d0d7de); }
-blockquote footer, small { opacity: 0.75; }
-.facts-table { width: 100%; border-collapse: collapse; }
-.case-title { align-items: center; }
+.inline-check { display: flex; gap: 8px; align-items: flex-start; font-weight: 400; color: var(--text); }
+.library-form { display: grid; gap: 12px; }
+
+.case-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.case-card {
+  display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 16px;
+  padding: 14px 16px; border: 1px solid var(--border-soft); border-radius: var(--radius-md);
+  background: var(--surface-2); color: var(--text); text-decoration: none;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.case-card:hover { border-color: var(--accent); background: var(--accent-soft); }
+.case-card-name { font-weight: 600; }
+.case-card-meta { color: var(--text-soft); font-size: var(--font-size-small); white-space: nowrap; }
+.case-card-arrow { color: var(--muted); }
+.case-card:hover .case-card-arrow { color: var(--accent); }
+
+.back-link { justify-self: start; font-size: var(--font-size-small); }
+.case-title { align-items: center; justify-content: space-between; }
 .case-title h2 { margin: 0; }
-.extract-error { color: #cf222e; }
+.empty-note {
+  padding: 14px 16px; border: 1px dashed var(--border); border-radius: var(--radius-md);
+  color: var(--text-soft); font-size: var(--font-size-small);
+}
+.case-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.case-list li { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.doc-list li { padding: 10px 12px; border: 1px solid var(--border-soft); border-radius: var(--radius-md); background: var(--surface-2); }
+.doc-list .doc-name { font-weight: 600; flex: 1 1 auto; }
+.doc-list .control-help { margin: 0; }
+.case-actions .spacer { flex: 1 1 auto; }
+.case-actions .report-format { flex: 0 0 160px; }
+
+.contradiction {
+  border-left: 3px solid var(--danger); border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  padding: 10px 14px; background: var(--danger-soft);
+}
+.contradiction ul { margin: 8px 0 0; padding-left: 18px; }
+.deadline-badge { padding: 2px 8px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+.deadline-badge.overdue { background: var(--danger-soft); color: var(--danger); }
+.deadline-badge.soon { background: var(--warning-soft); color: var(--warning); }
+.deadline-badge.later { background: var(--accent-soft); color: var(--accent); }
+small { color: var(--muted); }
+.timeline { margin: 0; padding-left: 20px; display: grid; gap: 10px; }
+.facts-table { width: 100%; min-width: 0; border-collapse: collapse; }
+.facts-table th, .facts-table td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border-soft); vertical-align: top; }
+.facts-table th { color: var(--text-soft); font-size: var(--font-size-small); font-weight: 600; }
+.extract-error { color: var(--danger); }
 .fact-actions { white-space: nowrap; }
 .fact-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px 12px; }
 .fact-form label { display: grid; gap: 4px; }
 .fact-form .wide { grid-column: 1 / -1; }
-.facts-table th, .facts-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border, #d0d7de); vertical-align: top; }
+.danger-zone { display: flex; justify-content: flex-end; }
+@media (max-width: 680px) {
+  .case-actions .spacer { display: none; }
+  .case-actions .report-format { flex: 1 1 100%; }
+  .case-card { grid-template-columns: 1fr auto; }
+  .case-card-meta { grid-column: 1; grid-row: 2; }
+  .case-card-arrow { grid-row: 1 / span 2; grid-column: 2; }
+}
 </style>

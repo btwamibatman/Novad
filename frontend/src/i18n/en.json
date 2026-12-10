@@ -514,6 +514,7 @@
   "cases.parties": "Parties",
   "cases.no_parties": "No valid IIN/BIN found.",
   "cases.facts": "All terms",
+  "cases.no_facts": "No terms yet. Run the case analysis or add a term by hand.",
   "cases.unconfirmed": "Needs review",
   "cases.confirmed": "Confirmed",
   "cases.ask": "Ask about this case",

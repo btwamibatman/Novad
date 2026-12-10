@@ -392,6 +392,7 @@ onBeforeUnmount(stopPoll)
           </ul>
 
           <h3>{{ t('cases.facts') }}</h3>
+          <p v-if="!detail.facts.length" class="control-help">{{ t('cases.no_facts') }}</p>
           <table v-if="detail.facts.length" class="facts-table">
             <thead>
               <tr><th></th><th>{{ t('cases.fact_value') }}</th><th>{{ t('cases.fact_source') }}</th><th></th><th></th></tr>

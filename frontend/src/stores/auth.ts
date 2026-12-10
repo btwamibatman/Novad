@@ -33,11 +33,12 @@ export const useAuthStore = defineStore('auth', {
         this.loginMessageKey = null
         return this.session
       } catch (error) {
-        this.session = null
-        this.status = 'anonymous'
         if (error instanceof ApiError && error.status === 401) {
+          this.session = null
+          this.status = 'anonymous'
           return null
         }
+        this.status = this.session ? 'authenticated' : 'anonymous'
         throw error
       }
     },

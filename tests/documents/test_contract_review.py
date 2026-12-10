@@ -137,3 +137,48 @@ def test_relative_deadline_does_not_bleed_across_comma_into_prior_date():
     )
     assert codes(text) == []
 
+
+def test_clause_numbers_do_not_trigger_date_findings():
+    text = "ДОГОВОР № 10\nСогласно п. 1.2.15, пп. 12.15.20 и тармақ 3.1.05."
+    assert codes(text) == []
+
+
+def test_relative_deadline_without_comma_and_kk_prior_ref_do_not_trigger():
+    text = (
+        "ШАРТ № 88\nАлматы қ., 15.05.2026 ж.\n"
+        "1. Заказчик направляет замечания не позднее 5 рабочих дней с даты протокола от 10.01.2024 г.\n"
+        "2. 10.01.2024 ж. шарт бойынша тауарды 20.05.2026 ж. дейін жеткізу."
+    )
+    assert codes(text) == []
+
+
+def test_table_with_vat_subtotal_row_is_ignored():
+    text = (
+        "АКТ\n"
+        "| Наименование | Сумма |\n"
+        "|---|---|\n"
+        "| Услуга 1 | 100 000 |\n"
+        "| Услуга 2 | 200 000 |\n"
+        "| В том числе НДС 12% | 32 142,86 |\n"
+        "| Итого | 300 000 |\n"
+    )
+    assert codes(text) == []
+
+
+def test_bank_name_after_iik_does_not_cause_party_identifier_conflict():
+    text = (
+        "ДОГОВОР № 92\n"
+        "ИИК KZ111111111111111111 в АО «Каспи Банк», БИК CASPKZKA\n"
+        "Исполнитель: ИП Ахметов А.Б., ИИН 010215519936\n"
+        "ИИК KZ222222222222222222 в АО «Каспи Банк», БИК CASPKZKA\n"
+        "Представитель: ИП Сериков С.С., ИИН 091140096036"
+    )
+    assert codes(text) == []
+
+
+def test_adversarial_empty_and_ocr_noise_do_not_crash():
+    assert review_chunks([]) == {"kind": "other", "findings": []}
+    assert codes("") == []
+    assert codes("п. 1.2.15 @#$% №№ 00..11 ЖШС «» ||| ---") == []
+
+

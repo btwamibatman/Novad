@@ -36,6 +36,21 @@ _DEADLINE_CUE = re.compile(
     re.IGNORECASE,
 )
 _TABLE_TOTAL_ROW = re.compile(r"\b(?:итого|всего|барлығы|total)\b", re.IGNORECASE)
+_TABLE_SUBTOTAL_OR_VAT = re.compile(
+    r"(?:в\s+т\.?\s*ч\.?|в\s+том\s+числе|соның\s+ішінде|\bндс\b|\bққс\b|\bитого\b|\bвсего\b|\bбарлығы\b|\btotal\b)",
+    re.IGNORECASE,
+)
+_CLAUSE_PREFIX = re.compile(
+    r"(?:^|[^\wа-яёәіңғүұқөһ])(?:пп?\.|пункт\w*|подпункт\w*|тарма\w*|т\.|ст\.|стать\w*|бап\w*|раздел\w*|бөлім\w*|№)\s*$",
+    re.IGNORECASE,
+)
+_RELATIVE_DURATION_RU = re.compile(
+    r"^(?:не\s+позднее|в\s+срок\s+до|.{0,30}?\bдо)\s+"
+    r"(?:\d{1,3}\s*(?:\([^)]+\)\s*)?(?:календарн\w*|рабоч\w*|банковск\w*)?\s*(?:дн\w*|дней|день|недел\w*|месяц\w*|лет|год\w*))",
+    re.IGNORECASE,
+)
+_RELATIVE_DURATION_KK = re.compile(r"(?:күн\s+ішінде|жұмыс\s+күні|күнтізбелік\s+күн)\s*$", re.IGNORECASE)
+_BANK_CONTEXT = re.compile(r"(?:ИИК|IBAN|ЖСК|БИК|БСК|банк\w*|к/с|корр\.?\s*счет)\s*[^\n]{0,40}$|\bв\s+$", re.IGNORECASE)
 _PARTY_NAME = re.compile(
     r'(?:(?:ТОО|АО|ЖШС|АҚ|ГКП|РГП|КГП|LLP|JSC)\s*[«"„]([^»"”\n]{2,60})[»"”]'
     r'|[«"„]([^»"”\n]{2,60})[»"”]\s*(?:ЖШС|АҚ|ТОО|АО))'
@@ -120,6 +135,8 @@ def check_identifiers(text: str, page: int | None) -> list[Finding]:
 def check_dates(text: str, page: int | None) -> list[Finding]:
     findings = []
     for match in _NUMERIC_DATE.finditer(text):
+        if _CLAUSE_PREFIX.search(text[max(0, match.start() - 20) : match.start()]):
+            continue
         day, month, year = (int(part) for part in match.groups())
         short_year = year < 100
         try:
@@ -207,12 +224,17 @@ def check_deadlines_before_contract(ordered_chunks, full_text: str) -> list[Find
         for sentence in re.split(r"\n|;", chunk.text):
             for match in _DEADLINE_CUE.finditer(sentence):
                 cue = match.group(0).lower()
-                snippet = (
-                    sentence[max(0, match.start() - 60) : match.end()].rsplit(",", 1)[-1]
-                    if cue in {"дейін", "кешіктірмей"}
-                    else sentence[match.start() : match.end() + 60].split(",", 1)[0]
-                )
-                earlier = [d for d in dates_in(snippet) if d < contract_date]
+                if cue in {"дейін", "кешіктірмей"}:
+                    before_cue = sentence[max(0, match.start() - 60) : match.start()].rsplit(",", 1)[-1]
+                    if _RELATIVE_DURATION_KK.search(before_cue.strip()):
+                        continue
+                    found = dates_in(before_cue)[-1:]
+                else:
+                    snippet = sentence[match.start() : match.end() + 60].split(",", 1)[0]
+                    if _RELATIVE_DURATION_RU.match(snippet):
+                        continue
+                    found = dates_in(snippet)[:1]
+                earlier = [d for d in found if d < contract_date]
                 if earlier:
                     findings.append(Finding(
                         "deadline_before_contract", "medium", " ".join(sentence.split()), chunk.page_number,
@@ -260,6 +282,8 @@ def check_table_totals(text: str, page: int | None) -> list[Finding]:
             data_rows = data_rows[1:]
         if len(data_rows) < 2:
             continue
+        if any(any(_TABLE_SUBTOTAL_OR_VAT.search(c) for c in cells[:-1]) for _, cells in data_rows):
+            continue
         values: list[Decimal] = []
         valid = True
         for _, cells in data_rows:
@@ -292,6 +316,8 @@ def check_party_identifier_conflict(ordered_chunks) -> list[Finding]:
     for chunk in ordered_chunks:
         matches = list(_PARTY_NAME.finditer(chunk.text))
         for idx, match in enumerate(matches):
+            if _BANK_CONTEXT.search(chunk.text[max(0, match.start() - 45) : match.start()]):
+                continue
             raw_inner = match.group(1) or match.group(2)
             norm = re.sub(r"\s+", " ", raw_inner.strip().lower())
             limit = matches[idx + 1].start() if idx + 1 < len(matches) else len(chunk.text)

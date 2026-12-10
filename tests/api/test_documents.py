@@ -126,7 +126,7 @@ def test_reject_non_pdf_upload(client):
     )
 
     assert response.status_code == 415
-    assert response.json()["detail"] == "Only PDF files are supported"
+    assert response.json()["detail"] == "Only PDF and DOCX files are supported"
 
 
 def test_reject_pdf_extension_with_non_pdf_content(client):

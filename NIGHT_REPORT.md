@@ -63,10 +63,10 @@
 # Ночь 2 (Novad)
 
 - **Старт:** 2026-12-10 05:25:45 +05:00
-- **Конец:** 2026-12-10 05:41:45 +05:00
+- **Конец:** 2026-12-10 05:45:49 +05:00
 - **Дедлайн:** 08:55
 - **Ветка:** `night/gemini-2` (от `night/gemini-1`)
-- **Число коммитов:** 13 (7 по задачам очереди + 3 круга укрепления + отчёты)
+- **Число коммитов:** 15 (7 по задачам очереди + 4 круга укрепления + отчёты)
   - `c8bede4` `feat(eval): add deterministic contract review golden set and evaluation harness`
   - `8ed594a` `feat(cases): add deterministic cross-document case review endpoint and UI`
   - `aeea25e` `feat(cases): add HTML and Markdown case report export with XSS escaping`
@@ -79,8 +79,10 @@
   - `4804ffe` `fix(review): harden penalty, table date, excluded VAT, and deadline clause parsing`
   - `a67fdf6` `docs: update NIGHT_REPORT for night/gemini-2 hardening round 2`
   - `6eb1a88` `fix(review): ignore clause numbers, relative deadlines, VAT subtotals, and bank names`
+  - `a26d0e9` `docs: update NIGHT_REPORT for night/gemini-2 hardening round 3`
+  - `dedc8b4` `fix(review): harden table headers, IP party boundaries, clause-start numbers, and kk tiyn`
 - **Исходные тесты:** бэкенд 332, фронтенд 84.
-- **Итоговые тесты:** бэкенд 350, фронтенд 90.
+- **Итоговые тесты:** бэкенд 355, фронтенд 90.
 
 ## Задачи (Ночь 2)
 
@@ -139,12 +141,20 @@
     - Исправлены 4 ложных срабатывания в `contract_review.py`: пропуск дат после префикса пункта/статьи `_CLAUSE_PREFIX` в `check_dates`; пропуск относительных длительностей (`не позднее 5 рабочих дней...`, `күн ішінде`) и выбор ближайшей к `дейін`/`кешіктірмей` даты в `check_deadlines_before_contract`; пропуск таблиц с промежуточной строкой НДС/подытога `_TABLE_SUBTOTAL_OR_VAT` в `check_table_totals`; пропуск банковского контекста `_BANK_CONTEXT` в `check_party_identifier_conflict`.
     - Добавлены 5 unit-тестов в `tests/documents/test_contract_review.py` (включая самопроверку на пустой ввод и OCR-мусор). `eval.review_eval` на 40 документах: `TP=22, FP=0, FN=0`, `Precision=1.000, Recall=1.000, F1=1.000`.
 
+11. **Укрепление (круг 4) — сделано**
+    - Коммит: `dedc8b4`
+    - Файлы: `app/services/documents/contract_review.py`, `eval/review_golden/clean_{19..22}*`, `tests/documents/test_contract_review.py`
+    - Добавлены 4 сложных документа-ловушки (`clean_19`–`clean_22`: заголовок таблицы с годом `Сумма (2026)` и разделителем `| --- |`, юрлицо перед `ИП «...»` с ИИН, номера пунктов в начале строки без префикса `12.03.25.` / `10.15.20.`, сумма с копейками/тиынами после запятой и сокращением `тг.` / `тн.` на казахском).
+    - До/после на 44 документах `eval.review_eval`: до правок `TP=22, FP=10, FN=0` (`Prec=0.688, Rec=1.000, F1=0.815`); после правок `TP=22, FP=0, FN=0` (`Prec=1.000, Rec=1.000, F1=1.000`).
+    - Исправлены 4 потенциальных ложных срабатывания в `contract_review.py`: безусловный пропуск строки заголовка таблицы при наличии строки-разделителя `| --- |` в `check_table_totals`; добавление `ИП|ЖК|КХ|ШҚ` в `_PARTY_NAME` и обрезка окна по `_OTHER_PARTY_CUE` в `check_party_identifier_conflict`; пропуск 2-значных номеров пунктов в начале строки перед `. ` в `check_dates`; учёт запятой и сокращений `тг.`/`тн.` после скобок в `check_amount_words`.
+    - Добавлены 5 unit-тестов в `tests/documents/test_contract_review.py` (включая самопроверку на ~50 КБ kk+OCR-шума).
+
 ## Результаты проверок (Ночь 2, после последнего изменения кода)
-- **Бэкенд (`pytest -q`):** `350 passed` (было 332 → стало 350).
+- **Бэкенд (`pytest -q`):** `355 passed` (было 332 → стало 355).
 - **Фронтенд (`npm test`):** `17 passed` файлов, `90 passed` тестов (было 84 → стало 90).
-- **Сборка фронтенда (`npm run build`):** OK (`vue-tsc` + `vite build`, `built in 498ms`).
+- **Сборка фронтенда (`npm run build`):** OK (`vue-tsc` + `vite build`, `built in 505ms`).
 - **Python compileall (`compileall -q app eval`):** OK.
-- **Eval `review_eval` (40 документов):** `TP=22, FP=0, FN=0`, `Precision=1.000, Recall=1.000, F1=1.000`.
+- **Eval `review_eval` (44 документа):** `TP=22, FP=0, FN=0`, `Precision=1.000, Recall=1.000, F1=1.000`.
 - **Eval replay (`eval/cassettes/baseline.jsonl`):** OK, `F1 reliable overall = 0.73` (временные `eval/runs/check.*` удалены).
 
 ## Проблемы, упёршиеся в стоп-правило, и вопросы владельцу

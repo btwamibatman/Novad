@@ -11,7 +11,7 @@ from datetime import date
 from decimal import Decimal
 import re
 
-from app.services.ai.term_values import digit_numbers, words_to_numbers
+from app.services.ai.term_values import dates_in, digit_numbers, words_to_numbers
 from app.services.documents.identifiers import classify
 
 SEVERITY_ORDER = {"high": 0, "medium": 1, "low": 2}
@@ -28,6 +28,17 @@ _TOTAL_HINT = re.compile(r"итого|всего|барлығы|составля
 _PER_DAY = re.compile(r"кажд\w* день|за день|әрбір\s+(?:\w+\s+){0,2}күн", re.IGNORECASE)
 _PERCENT = re.compile(r"(\d+(?:[.,]\d+)?)\s*(?:%|процент\w*|пайыз\w*)", re.IGNORECASE)
 _CAP = re.compile(r"не более|не может превышать|аспайтын|аспауы|артық емес", re.IGNORECASE)
+_DEADLINE_CUE = re.compile(
+    r"(?:не\s+позднее|в\s+срок\s+до|"
+    r"(?:постав\w*|оплат\w*|исполн\w*|выполн\w*|оказа\w*|отгруз\w*|переда\w*|срок\w*)(?:\s+\w+){0,3}\s+до\b|"
+    r"кешіктірмей|дейін)",
+    re.IGNORECASE,
+)
+_TABLE_TOTAL_ROW = re.compile(r"\b(?:итого|всего|барлығы|total)\b", re.IGNORECASE)
+_PARTY_NAME = re.compile(
+    r'(?:(?:ТОО|АО|ЖШС|АҚ|ГКП|РГП|КГП|LLP|JSC)\s*[«"„]([^»"”\n]{2,60})[»"”]'
+    r'|[«"„]([^»"”\n]{2,60})[»"”]\s*(?:ЖШС|АҚ|ТОО|АО))'
+)
 
 SECTIONS = {
     "payment": re.compile(r"оплат|расч[её]т|төлем|payment", re.IGNORECASE),
@@ -38,7 +49,7 @@ SECTIONS = {
     "term": re.compile(r"вступает в силу|срок действия|действует до|күшіне ен|қолданылады|effective|term of", re.IGNORECASE),
     "requisites": re.compile(r"реквизит|деректеме|\bИИК\b|\bБИК\b|\bЖСК\b|\bБСК\b|IBAN|\bKZ\d{2}|bank details", re.IGNORECASE),
 }
-REVIEW_CHECKS = ["amount_words", "identifiers", "dates", "vat", "penalties"]
+REVIEW_CHECKS = ["amount_words", "identifiers", "dates", "vat", "penalties", "deadlines", "tables", "party_identifiers"]
 HIGH_DAILY_PENALTY = Decimal("0.5")  # % per day, i.e. over 180% a year
 
 
@@ -162,16 +173,135 @@ def check_sections(full_text: str) -> list[Finding]:
             for name, pattern in SECTIONS.items() if not pattern.search(full_text)]
 
 
+def check_deadlines_before_contract(ordered_chunks, full_text: str) -> list[Finding]:
+    header_lines = [
+        line for line in [ln.strip() for ln in full_text.splitlines() if ln.strip()][:8]
+        if not _DEADLINE_CUE.search(line) and not re.search(r"действует\s+до", line, re.IGNORECASE)
+    ]
+    header_dates = dates_in("\n".join(header_lines))
+    if not header_dates:
+        return []
+    contract_date = header_dates[0]
+    findings = []
+    for chunk in ordered_chunks:
+        for sentence in re.split(r"\n|;", chunk.text):
+            for match in _DEADLINE_CUE.finditer(sentence):
+                cue = match.group(0).lower()
+                snippet = (
+                    sentence[max(0, match.start() - 60) : match.end()]
+                    if cue in {"дейін", "кешіктірмей"}
+                    else sentence[match.start() : match.end() + 60]
+                )
+                earlier = [d for d in dates_in(snippet) if d < contract_date]
+                if earlier:
+                    findings.append(Finding(
+                        "deadline_before_contract", "medium", " ".join(sentence.split()), chunk.page_number,
+                        {"deadline": earlier[0].isoformat(), "contract_date": contract_date.isoformat()},
+                    ))
+                    break
+    return findings
+
+
+def check_table_totals(text: str, page: int | None) -> list[Finding]:
+    findings = []
+    lines = text.splitlines()
+    blocks: list[list[str]] = []
+    current: list[str] = []
+    for line in lines:
+        stripped = line.strip()
+        if stripped.startswith("|") and stripped.endswith("|") and stripped.count("|") >= 3:
+            current.append(line)
+        elif current:
+            blocks.append(current)
+            current = []
+    if current:
+        blocks.append(current)
+
+    for block in blocks:
+        rows: list[tuple[str, list[str]]] = []
+        for raw in block:
+            cells = [c.strip() for c in raw.strip().strip("|").split("|")]
+            if not all(re.fullmatch(r"[-:\s]*", c) for c in cells):
+                rows.append((raw, cells))
+        total_idx = next(
+            (i for i, (_, cells) in enumerate(rows) if any(_TABLE_TOTAL_ROW.search(c) for c in cells[:-1])),
+            None,
+        )
+        if total_idx is None or total_idx < 2:
+            continue
+        raw_total, total_cells = rows[total_idx]
+        total_nums = digit_numbers(total_cells[-1])
+        if len(total_nums) != 1:
+            continue
+        data_rows = rows[:total_idx]
+        if not digit_numbers(data_rows[0][1][-1]):
+            data_rows = data_rows[1:]
+        if len(data_rows) < 2:
+            continue
+        values: list[Decimal] = []
+        valid = True
+        for _, cells in data_rows:
+            if len(cells) != len(total_cells):
+                valid = False
+                break
+            nums = digit_numbers(cells[-1])
+            if len(nums) != 1:
+                valid = False
+                break
+            values.append(nums[0])
+        if not valid:
+            continue
+        row_sum = sum(values, Decimal("0"))
+        total_val = total_nums[0]
+        if abs(row_sum - total_val) > Decimal("1"):
+            findings.append(Finding(
+                "table_total_mismatch", "medium", " ".join(raw_total.split()), page,
+                {"sum": f"{row_sum.normalize():f}", "total": f"{total_val.normalize():f}"},
+            ))
+    return findings
+
+
+def check_party_identifier_conflict(ordered_chunks) -> list[Finding]:
+    seen_parties: dict[str, str] = {}
+    findings = []
+    for chunk in ordered_chunks:
+        matches = list(_PARTY_NAME.finditer(chunk.text))
+        for idx, match in enumerate(matches):
+            raw_inner = match.group(1) or match.group(2)
+            norm = re.sub(r"\s+", " ", raw_inner.strip().lower())
+            limit = matches[idx + 1].start() if idx + 1 < len(matches) else len(chunk.text)
+            window = chunk.text[match.end() : min(limit, match.end() + 150)]
+            id_match = _IDENTIFIER.search(window)
+            if not id_match:
+                continue
+            number = re.sub(r"\D", "", id_match.group(2))
+            if len(number) != 12 or not classify(number):
+                continue
+            if norm in seen_parties:
+                if seen_parties[norm] != number:
+                    findings.append(Finding(
+                        "party_identifier_conflict", "high",
+                        _context(chunk.text, match.start(), match.end() + id_match.end()),
+                        chunk.page_number,
+                        {"party": " ".join(match.group(0).split()), "first": seen_parties[norm], "second": number},
+                    ))
+            else:
+                seen_parties[norm] = number
+    return findings
+
+
 def review_chunks(chunks) -> dict:
     """`chunks` need `.text`, `.chunk_index`, `.page_number`. Returns {"kind": str, "findings": [Finding]}."""
     ordered = sorted(chunks, key=lambda chunk: chunk.chunk_index)
     full_text = "\n".join(chunk.text for chunk in ordered)
     findings: list[Finding] = []
     for chunk in ordered:
-        for check in (check_amount_words, check_identifiers, check_dates, check_vat, check_penalties):
+        for check in (check_amount_words, check_identifiers, check_dates, check_vat, check_penalties, check_table_totals):
             findings.extend(check(chunk.text, chunk.page_number))
+    findings.extend(check_party_identifier_conflict(ordered))
     kind = document_kind(full_text)
     if kind == "contract":
+        findings.extend(check_deadlines_before_contract(ordered, full_text))
         findings.extend(check_sections(full_text))
     unique, seen = [], set()
     for finding in findings:  # chunk overlap repeats the same text

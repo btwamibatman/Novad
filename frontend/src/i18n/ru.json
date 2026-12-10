@@ -543,6 +543,9 @@
   "contract_check.code.high_daily_penalty": "Неустойка {rate}% в день — около {yearly}% годовых; суд может уменьшить явно несоразмерную неустойку.",
   "contract_check.code.uncapped_penalty": "У неустойки {rate}% в день нет верхнего предела.",
   "contract_check.code.missing_section": "Не найден раздел: {section}.",
+  "contract_check.code.deadline_before_contract": "Срок {deadline} раньше даты договора {contract_date}.",
+  "contract_check.code.table_total_mismatch": "Сумма строк таблицы ({sum}) не совпадает с итогом ({total}).",
+  "contract_check.code.party_identifier_conflict": "У {party} указаны разные ИИН/БИН: {first} и {second}.",
   "contract_check.reason.checksum": "не сходится контрольная цифра",
   "contract_check.reason.length": "должно быть 12 цифр",
   "contract_check.section.payment": "порядок оплаты",
@@ -556,5 +559,8 @@
   "contract_check.check.dates": "даты",
   "contract_check.check.vat": "НДС",
   "contract_check.check.penalties": "неустойки",
-  "contract_check.check.sections": "разделы договора"
+  "contract_check.check.sections": "разделы договора",
+  "contract_check.check.deadlines": "сроки",
+  "contract_check.check.tables": "итоги таблиц",
+  "contract_check.check.party_identifiers": "совпадение ИИН/БИН сторон"
 }

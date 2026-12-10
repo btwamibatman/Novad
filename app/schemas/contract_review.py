@@ -7,6 +7,7 @@ class ReviewFinding(BaseModel):
     code: Literal[
         "amount_words_mismatch", "invalid_identifier", "invalid_date", "vat_mismatch",
         "high_daily_penalty", "uncapped_penalty", "two_digit_year", "missing_section",
+        "deadline_before_contract", "table_total_mismatch", "party_identifier_conflict",
     ]
     severity: Literal["high", "medium", "low"]
     quote: str  # exact document text the finding is about; empty for a missing section

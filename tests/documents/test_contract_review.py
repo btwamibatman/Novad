@@ -66,3 +66,43 @@ def test_no_high_severity_false_alarms_on_the_golden_set():
     for document in load_golden():
         high = [f for f in review_chunks(document_chunks(document))["findings"] if f.severity == "high"]
         assert high == [], document.id
+
+
+def test_deadline_before_contract_date():
+    bad = "ДОГОВОР ПОСТАВКИ № 1\nг. Алматы   «15» марта 2024 г.\n2.1. Поставка товара не позднее 01.03.2024."
+    assert codes(bad) == [
+        ("deadline_before_contract", {"deadline": "2024-03-01", "contract_date": "2024-03-15"})
+    ]
+    good = "ДОГОВОР ПОСТАВКИ № 1\nг. Алматы   «15» марта 2024 г.\n2.1. Поставка товара не позднее 01.04.2024."
+    assert codes(good) == []
+
+
+def test_table_total_mismatch():
+    bad = (
+        "ДОГОВОР\n"
+        "| Товар | Кол-во | Сумма |\n"
+        "|---|---|---|\n"
+        "| А | 2 | 100 000 |\n"
+        "| Б | 1 | 50 000 |\n"
+        "| Итого | | 160 000 |\n"
+    )
+    assert codes(bad) == [("table_total_mismatch", {"sum": "150000", "total": "160000"})]
+    good = bad.replace("160 000", "150 000")
+    assert codes(good) == []
+
+
+def test_party_identifier_conflict():
+    bad = (
+        "ДОГОВОР\n"
+        "ТОО «Альфа», БИН 040540052601, именуемое в дальнейшем Поставщик.\n"
+        "Реквизиты:\nТОО «Альфа»\nБИН 040540052611\n"
+    )
+    assert codes(bad) == [
+        ("party_identifier_conflict", {"party": "ТОО «Альфа»", "first": "040540052601", "second": "040540052611"})
+    ]
+    good = (
+        "ДОГОВОР\n"
+        "ТОО «Альфа», БИН 040540052601, и ТОО «Бета», БИН 040540052611.\n"
+        "Реквизиты:\nТОО «Альфа» БИН 040540052601\nТОО «Бета» БИН 040540052611\n"
+    )
+    assert codes(good) == []

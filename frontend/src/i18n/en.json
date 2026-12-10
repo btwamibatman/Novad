@@ -543,6 +543,9 @@
   "contract_check.code.high_daily_penalty": "Penalty {rate}% per day is about {yearly}% a year; a court may reduce a clearly excessive penalty.",
   "contract_check.code.uncapped_penalty": "Daily penalty {rate}% has no upper limit.",
   "contract_check.code.missing_section": "No {section} section found.",
+  "contract_check.code.deadline_before_contract": "Deadline {deadline} is earlier than the contract date {contract_date}.",
+  "contract_check.code.table_total_mismatch": "Table row sum ({sum}) does not match the total ({total}).",
+  "contract_check.code.party_identifier_conflict": "{party} has conflicting IIN/BIN numbers: {first} and {second}.",
   "contract_check.reason.checksum": "the check digit does not match",
   "contract_check.reason.length": "it must have 12 digits",
   "contract_check.section.payment": "payment terms",
@@ -556,5 +559,8 @@
   "contract_check.check.dates": "dates",
   "contract_check.check.vat": "VAT",
   "contract_check.check.penalties": "penalties",
-  "contract_check.check.sections": "contract sections"
+  "contract_check.check.sections": "contract sections",
+  "contract_check.check.deadlines": "deadlines",
+  "contract_check.check.tables": "table totals",
+  "contract_check.check.party_identifiers": "party IIN/BIN consistency"
 }

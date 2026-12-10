@@ -51,6 +51,7 @@ _CLAUSE_KEYWORDS = (
     r"|раздел\w*|разд\.|гл\.|абз\.|ч\.|бөлім\w*|№"
     r"|окэд|кпвэд|тн\s*вэд|код\w*|гост(?:\s+р)?|снип|санпин|ст\s+рк|ту|исо|iso"
     r"|верси\w*|ред\.|редакц\w*|прил\.|приложени\w*|табл\.|рис\."
+    r"|поз\.|стр\.|арт\.|субсч[её]т\w*|сч[её]т\w*|кбк"
 )
 _CLAUSE_PREFIX = re.compile(rf"(?:^|[^\wа-яёәіңғүұқөһ])(?:{_CLAUSE_KEYWORDS})\s*$", re.IGNORECASE)
 _CHAINED_CLAUSE_PREFIX = re.compile(
@@ -88,7 +89,9 @@ _OTHER_PARTY_CUE = re.compile(
     r"|Тапсырыс беруші|Сатып алушы|Мердігер|Орындаушы|Жеткізуші|Сатушы|Жалға беруші|Қарыз беруші"
     r"|Грузоотправитель|Грузополучатель|Плательщик|Гарант|Поручитель|Получатель|Алушы|Жіберуші|Төлеуші"
     r"|Директор|Генеральный директор|Руководитель|Представитель|Подписант|Басшы|Басшысы|Директоры|Өкіл|Өкілі"
-    r"|Главный бухгалтер|Гл\.?\s*бухгалтер|Бухгалтер|Бас бухгалтер|Есепші|Контактное лицо|Байланыс тұлғасы)\s*:)"
+    r"|Главный бухгалтер|Гл\.?\s*бухгалтер|Бухгалтер|Бас бухгалтер|Есепші|Контактное лицо|Байланыс тұлғасы)\s*:"
+    r"|\bв\s+лице\b"
+    r"|\b(?:директор\w*|руководител\w*|басшы\w*|өкіл\w*)\s+[А-ЯЁӘІҢҒҮҰҚӨҺ])"
 )
 
 SECTIONS = {
@@ -147,10 +150,10 @@ def check_amount_words(text: str, page: int | None) -> list[Finding]:
                 cents = int((frac * 100).to_integral_value())
                 inside = match.group(2)
                 tail = text[match.end() : match.end() + 40]
-                has_currency_inside = bool(re.search(r"(?:тенге|теңге|тг\.?|руб\w*)\s*$", inside, re.IGNORECASE))
+                has_currency_inside = bool(re.search(r"(?:тенге|теңге|тг\.?|руб\w*|доллар\w*(?:\s+США)?|евро|usd|eur)\s*$", inside, re.IGNORECASE))
                 if (
-                    re.search(rf"(?:тенге|теңге|тг\.?|руб\w*)[,\s]+0?{cents}\s*(?:тиын|тійін|тн\.?|коп)", tail, re.IGNORECASE)
-                    or (has_currency_inside and re.match(rf"^[,\s]*0?{cents}\s*(?:тиын|тійін|тн\.?|коп)", tail, re.IGNORECASE))
+                    re.search(rf"(?:тенге|теңге|тг\.?|руб\w*|доллар\w*(?:\s+США)?|евро|usd|eur)[,\s]+0?{cents}\s*(?:/100\b|тиын|тійін|тн\.?|коп\w*|цент\w*|евроцент\w*)", tail, re.IGNORECASE)
+                    or (has_currency_inside and re.match(rf"^[,\s]*0?{cents}\s*(?:/100\b|тиын|тійін|тн\.?|коп\w*|цент\w*|евроцент\w*)", tail, re.IGNORECASE))
                 ):
                     continue
             findings.append(Finding(
@@ -180,7 +183,14 @@ def check_dates(text: str, page: int | None) -> list[Finding]:
             text[max(line_start, match.start() - 80) : match.start()]
         ):
             continue
-        if len(match.group(3)) == 2 and not text[line_start : match.start()].strip() and re.match(r"\.\s", text[match.end() : match.end() + 2]):
+        if (
+            len(match.group(3)) == 2
+            and not text[line_start : match.start()].strip()
+            and (
+                re.match(r"\.\s", text[match.end() : match.end() + 2])
+                or re.match(r"\s+(?!(?:г\.|года\b|ж\.|жыл\w*\b))[^\d\s]", text[match.end() : match.end() + 12], re.IGNORECASE)
+            )
+        ):
             continue
         day, month, year = (int(part) for part in match.groups())
         short_year = year < 100

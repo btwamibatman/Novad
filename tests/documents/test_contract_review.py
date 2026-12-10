@@ -417,6 +417,50 @@ def test_adversarial_round9_empty_and_large_kk_ocr_noise_no_crash():
     assert codes(noisy) == []
 
 
+def test_preamble_director_iin_without_colon_not_party_conflict():
+    clean = (
+        "АКТ № 43\n"
+        "ТОО «Омега», в лице директора Петрова П.П. (ИИН 850312408242), действующего на основании Устава.\n"
+        "ТОО «Омега», БИН 050640001206."
+    )
+    assert codes(clean) == []
+    conflict = (
+        "АКТ № 43\n"
+        "ТОО «Омега» (БИН 050640001206), в лице директора Петрова П.П.\n"
+        "ТОО «Омега», БИН 990140000126."
+    )
+    assert [c for c, _ in codes(conflict)] == ["party_identifier_conflict"]
+
+
+def test_clause_start_without_dot_and_accounting_codes_not_dates():
+    clean = (
+        "АКТ № 44\n"
+        "12.03.25 Стороны обязуются соблюдать конфиденциальность.\n"
+        "1.2.15 Счет 10.10.01, субсчет 12.10.05, поз. 1.2.15, арт. 12.05.25."
+    )
+    assert codes(clean) == []
+    assert [c for c, _ in codes("АКТ № 44\n12.03.25 г.\n01.02.25")] == ["two_digit_year", "two_digit_year"]
+
+
+def test_usd_eur_cents_and_slash_100_not_amount_mismatch():
+    clean = (
+        "АКТ № 45\n"
+        "1 000,50 (одна тысяча) долларов США 50 центов.\n"
+        "2 500,75 (две тысячи пятьсот) евро 75 центов.\n"
+        "1 250 000,50 (один миллион двести пятьдесят тысяч) тенге 50/100."
+    )
+    assert codes(clean) == []
+    bad = "АКТ № 45\n1 000,50 (две тысячи) долларов США 50 центов."
+    assert [c for c, _ in codes(bad)] == ["amount_words_mismatch"]
+
+
+def test_adversarial_round10_empty_and_large_mixed_noise_no_crash():
+    assert codes("") == []
+    noisy = "12.03.25 Тараптар в лице директора 1 000,50 (одна тысяча) USD 50/100 счет 10.10.01\n" * 400
+    assert codes(noisy) == []
+
+
+
 
 
 

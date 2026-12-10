@@ -1,11 +1,13 @@
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
+import pytest
 
 from app.core.config import settings
 from app.main import app
-from app.services.file_storage import remove_stored_file
+from app.services.file_storage import clean_filename, remove_stored_file
 from app.services.pii_masking import PIIMaskingSession, RegexPIIRecognizer
 from tests.helpers.pdf import make_pdf_with_text
 
@@ -28,6 +30,18 @@ def test_upload_strips_path_segments_and_accepts_unicode_filename(client):
     assert len(stored_files) == 1
     assert stored_files[0].suffix == ".pdf"
     assert stored_files[0].is_file()
+
+
+@pytest.mark.parametrize(
+    "filename",
+    ["report\x00.pdf", "report\n.pdf", "report\x7f.pdf", "report\x85.pdf"],
+)
+def test_upload_filename_rejects_control_characters(filename):
+    with pytest.raises(HTTPException) as error:
+        clean_filename(filename)
+
+    assert error.value.status_code == 400
+    assert error.value.detail == "Invalid filename"
 
 
 def test_upload_rejects_payload_over_limit_plus_one_byte(client, monkeypatch):

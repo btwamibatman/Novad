@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 import time
+import unicodedata
 from uuid import uuid4
 import zipfile
 
@@ -75,6 +76,8 @@ def clean_filename(filename: str | None) -> str:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Filename is required")
     clean_name = filename.replace("\\", "/").split("/")[-1].strip()
     if not clean_name or clean_name in {".", ".."}:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid filename")
+    if any(unicodedata.category(character) == "Cc" for character in clean_name):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid filename")
     if len(clean_name) <= 255:
         return clean_name

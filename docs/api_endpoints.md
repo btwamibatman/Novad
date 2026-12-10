@@ -11,7 +11,16 @@ Use [Swagger UI](http://localhost:8000/docs) for the full request/response schem
 | `GET /api/documents/{id}`, `POST /api/documents/{id}/analyze` | Inspect processing status or queue extraction again |
 | `POST /api/documents/{id}/ask` | Local Q&A, analysis, or suggestions |
 | `POST /api/documents/{id}/summarize`, `/content-review`, `/layout-review` | Summary, text review, or sampled page-image review |
+| `GET /api/documents/{id}/review` | Deterministic pre-signing contract check (`ContractReview`: `kind`, `findings`, `checks`; no AI) |
 | `GET /api/documents/{id}/download`, `DELETE /api/documents/{id}` | Download or delete a document |
+| `POST /api/library/ask` | Cross-document Q&A over processed documents (`LibraryAskRequest`: `question`, `history`, `document_ids`, `pseudonymize` → `LibraryAskResponse`) |
+| `POST /api/library/pseudonymize/{document_id}` | Replace PII in a processed document with consistent placeholders (`PseudonymizedDocument`: `text`, `mapping`, `entity_count`, `categories`) |
+| `POST /api/library/restore` | Restore original values in text from a pseudonymization mapping (`RestoreRequest`: `text`, `mapping` → `RestoredText`) |
+| `GET /api/cases`, `POST /api/cases` | List user's cases (`list[CaseSummary]`) or create a case (`CaseCreate`: `name` → `CaseDetail`) |
+| `GET /api/cases/{id}`, `DELETE /api/cases/{id}` | Inspect case details (`CaseDetail`: documents, `parties`, `facts`, `timeline`, `contradictions`) or delete a case |
+| `POST /api/cases/{id}/documents`, `DELETE /api/cases/{id}/documents/{document_id}` | Attach (`CaseDocumentAdd`: `document_id`) or detach a document from a case |
+| `POST /api/cases/{id}/documents/{document_id}/extract` | Extract key contract terms (`CaseFactRead[]`) from a processed case document and return updated `CaseDetail` |
+| `POST /api/cases/{id}/ask` | Case-scoped Q&A over documents in the case (`LibraryAskRequest` → `LibraryAskResponse`) |
 | `GET /api/dashboard/summary` | Aggregate document metrics for the signed-in user |
 | `POST /api/tools/compress`, `/word-to-pdf`, `/pdf-to-word` | Queue local conversion or compression jobs |
 | `POST /api/tools/redaction/preview`, `/api/tools/jobs/{id}/apply-redaction` | Preview findings and apply confirmed regions |

@@ -63,10 +63,10 @@
 # Ночь 2 (Novad)
 
 - **Старт:** 2026-12-10 05:25:45 +05:00
-- **Конец:** 2026-12-10 05:34:30 +05:00
+- **Конец:** 2026-12-10 05:37:40 +05:00
 - **Дедлайн:** 08:55
 - **Ветка:** `night/gemini-2` (от `night/gemini-1`)
-- **Число коммитов:** 9 (7 по задачам очереди + 1 круг укрепления + финальный отчёт)
+- **Число коммитов:** 11 (7 по задачам очереди + 2 круга укрепления + отчёты)
   - `c8bede4` `feat(eval): add deterministic contract review golden set and evaluation harness`
   - `8ed594a` `feat(cases): add deterministic cross-document case review endpoint and UI`
   - `aeea25e` `feat(cases): add HTML and Markdown case report export with XSS escaping`
@@ -75,8 +75,10 @@
   - `38c7a5e` `feat(ui): warn before downloading pseudonymization key`
   - `5b122e6` `test(security): add comprehensive ownership audit across library, cases, and documents routes`
   - `0c4ca3c` `fix(review): handle post-parenthesis tiyn/kopeck amounts and add hard clean traps`
+  - `da44328` `docs: finalize NIGHT_REPORT for night/gemini-2`
+  - `4804ffe` `fix(review): harden penalty, table date, excluded VAT, and deadline clause parsing`
 - **Исходные тесты:** бэкенд 332, фронтенд 84.
-- **Итоговые тесты:** бэкенд 341, фронтенд 90.
+- **Итоговые тесты:** бэкенд 345, фронтенд 90.
 
 ## Задачи (Ночь 2)
 
@@ -121,12 +123,19 @@
    - Добавлены 4 сложных документа-ловушки (`clean_07`–`clean_10`: таблица без итога, сумма с копейками/тиынами после скобок, kk OCR-шум, таблица с текстовым последним столбцом).
    - Обнаружено и исправлено ложное срабатывание `amount_words_mismatch` для формата `1 250 000,50 (один миллион двести пятьдесят тысяч) тенге 50 тиын` (учёт дробной части `тиын`/`тійін`/`коп` после скобок). `eval.review_eval` на 32 документах: `Prec=1.000, Rec=1.000`.
 
+9. **Укрепление (круг 2) — сделано**
+   - Коммит: `4804ffe`
+   - Файлы: `app/services/documents/contract_review.py`, `eval/review_golden/clean_{11..14}*`, `tests/documents/test_contract_review.py`
+   - Добавлены 4 сложных документа-ловушки (`clean_11`–`clean_14`: неустойка с предшествующим процентом НДС/предоплаты, таблица с датами в последнем столбце, kk-счёт с суммой «ҚҚС-сыз» + 12%, относительный срок с запятой и ссылкой на прошлую дату).
+   - Исправлены 4 потенциальных ложных срабатывания в `contract_review.py`: выбор ближайшего к `_PER_DAY` процента в `check_penalties`; пропуск ячеек с датами `_NUMERIC_DATE` в `check_table_totals`; учёт `12%` сверх суммы при явном указании `без НДС`/`ҚҚС-сыз` в `check_vat`; ограничение контекста срока по запятой в `check_deadlines_before_contract`.
+   - Добавлены 4 unit-теста в `tests/documents/test_contract_review.py`. `eval.review_eval` на 36 документах: `TP=22, FP=0, FN=0`, `Prec=1.000, Rec=1.000, F1=1.000`.
+
 ## Результаты проверок (Ночь 2, после последнего изменения кода)
-- **Бэкенд (`pytest -q`):** `341 passed` (было 332 → стало 341).
+- **Бэкенд (`pytest -q`):** `345 passed` (было 332 → стало 345).
 - **Фронтенд (`npm test`):** `17 passed` файлов, `90 passed` тестов (было 84 → стало 90).
 - **Сборка фронтенда (`npm run build`):** OK (`vue-tsc` + `vite build`, `built in 499ms`).
 - **Python compileall (`compileall -q app eval`):** OK.
-- **Eval `review_eval` (32 документа):** `TP=22, FP=0, FN=0`, `Precision=1.000, Recall=1.000, F1=1.000` (до и после — 1.000, плюс в укреплении исправлен кейс с тиынами после скобок).
+- **Eval `review_eval` (36 документов):** `TP=22, FP=0, FN=0`, `Precision=1.000, Recall=1.000, F1=1.000`.
 - **Eval replay (`eval/cassettes/baseline.jsonl`):** OK, `F1 reliable overall = 0.73` (временные `eval/runs/check.*` удалены).
 
 ## Проблемы, упёршиеся в стоп-правило, и вопросы владельцу

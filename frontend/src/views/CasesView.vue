@@ -1,12 +1,22 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import { casesApi } from '@/api/cases'
 import { useApiErrorHandler } from '@/composables/useApiErrorHandler'
 import { useDocumentsStore } from '@/stores/documents'
-import type { AIChatMessageLike, CaseDeadline, CaseDetail, CaseReview, CaseSummary, LibraryAskResponse } from '@/types/document'
+import type {
+  AIChatMessageLike,
+  CaseDeadline,
+  CaseDetail,
+  CaseFact,
+  CaseFactKey,
+  CaseFactWrite,
+  CaseReview,
+  CaseSummary,
+  LibraryAskResponse,
+} from '@/types/document'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -20,20 +30,36 @@ const detail = ref<CaseDetail | null>(null)
 const caseReview = ref<CaseReview | null>(null)
 const newName = ref('')
 const selectedDocument = ref<number | null>(null)
-const progress = ref<{ current: number; total: number } | null>(null)
+const queueing = ref(false)
+const renaming = ref(false)
+const renameValue = ref('')
+const factKeys: CaseFactKey[] = [
+  'contract_date',
+  'due_date',
+  'delivery_date',
+  'total_amount',
+  'payment_term_days',
+  'penalty_rate_percent_per_day',
+]
+const factForm = ref<CaseFactWrite | null>(null)
+const editingFactId = ref<number | null>(null)
+let pollTimer: ReturnType<typeof setTimeout> | null = null
 const question = ref('')
 const pseudonymize = ref(false)
 const asking = ref(false)
 const answer = ref<LibraryAskResponse | null>(null)
 const chatHistory = ref<AIChatMessageLike[]>([])
-const reportFormat = ref<'html' | 'md'>('html')
+const reportFormat = ref<'html' | 'md' | 'docx'>('html')
 
 const caseId = computed(() => (route.params.id ? Number(route.params.id) : null))
 const available = computed(() => {
   const inCase = new Set(detail.value?.documents.map((doc) => doc.document_id))
   return store.documents.filter((doc) => doc.status === 'processed' && !inCase.has(doc.id))
 })
-const busy = computed(() => progress.value !== null)
+const extracting = computed(() =>
+  (detail.value?.documents ?? []).some((doc) => doc.extract_status === 'pending' || doc.extract_status === 'running'),
+)
+const busy = computed(() => queueing.value || extracting.value)
 
 async function guarded<T>(action: () => Promise<T>): Promise<T | null> {
   try {
@@ -64,6 +90,26 @@ async function load(): Promise<void> {
   ])
   detail.value = loadedDetail
   caseReview.value = loadedReview
+  schedulePoll()
+}
+
+function stopPoll(): void {
+  if (pollTimer !== null) clearTimeout(pollTimer)
+  pollTimer = null
+}
+
+// Extraction runs in the background worker; refresh the case until every document is finished.
+function schedulePoll(): void {
+  stopPoll()
+  if (!extracting.value || caseId.value === null) return
+  const id = caseId.value
+  pollTimer = setTimeout(async () => {
+    const updated = await guarded(() => casesApi.get(id))
+    if (updated && caseId.value === id) {
+      detail.value = updated
+      schedulePoll()
+    }
+  }, 2000)
 }
 
 async function create(): Promise<void> {
@@ -100,17 +146,74 @@ async function removeDocument(documentId: number): Promise<void> {
   }
 }
 
-// One request per document keeps every call short, so a slow local model cannot time one out.
 async function analyze(): Promise<void> {
   if (caseId.value === null || !detail.value) return
+  queueing.value = true
   const documents = detail.value.documents.filter((doc) => doc.status === 'processed')
-  for (const [index, doc] of documents.entries()) {
-    progress.value = { current: index + 1, total: documents.length }
+  for (const doc of documents) {
     const updated = await guarded(() => casesApi.extract(caseId.value as number, doc.document_id))
     if (!updated) break
     detail.value = updated
   }
-  progress.value = null
+  queueing.value = false
+  schedulePoll()
+}
+
+function startRename(): void {
+  renameValue.value = detail.value?.name ?? ''
+  renaming.value = true
+}
+
+async function saveRename(): Promise<void> {
+  if (caseId.value === null || !renameValue.value.trim()) return
+  const updated = await guarded(() => casesApi.rename(caseId.value as number, renameValue.value.trim()))
+  if (updated) detail.value = updated
+  renaming.value = false
+}
+
+function newFact(): void {
+  editingFactId.value = null
+  factForm.value = {
+    document_id: detail.value?.documents[0]?.document_id ?? 0,
+    key: 'due_date',
+    value: '',
+    unit: '',
+    page: null,
+    note: '',
+  }
+}
+
+function editFact(fact: CaseFact): void {
+  editingFactId.value = fact.id
+  factForm.value = {
+    document_id: fact.document_id,
+    key: fact.key as CaseFactKey,
+    value: fact.value,
+    unit: fact.unit,
+    page: fact.page,
+    note: fact.manual ? fact.quote : '',
+  }
+}
+
+async function saveFact(): Promise<void> {
+  if (caseId.value === null || !factForm.value) return
+  const id = caseId.value
+  const form = { ...factForm.value, page: factForm.value.page || null }
+  const factId = editingFactId.value
+  const updated = await guarded(() =>
+    factId === null ? casesApi.addFact(id, form) : casesApi.updateFact(id, factId, form),
+  )
+  if (updated) {
+    detail.value = updated
+    factForm.value = null
+    editingFactId.value = null
+  }
+}
+
+async function deleteFact(factId: number): Promise<void> {
+  if (caseId.value === null) return
+  const updated = await guarded(() => casesApi.deleteFact(caseId.value as number, factId))
+  if (updated) detail.value = updated
 }
 
 async function ask(): Promise<void> {
@@ -137,6 +240,7 @@ onMounted(() => {
   void load()
 })
 watch(caseId, () => void load())
+onBeforeUnmount(stopPoll)
 </script>
 
 <template>
@@ -161,7 +265,8 @@ watch(caseId, () => void load())
 
         <h3>{{ t('cases.deadlines_title') }}</h3>
         <p v-if="!deadlines.length" class="control-help">{{ t('cases.deadlines_empty') }}</p>
-        <ul v-else class="case-list">
+        <a v-if="deadlines.length" class="button" :href="casesApi.deadlinesIcsUrl()" download>{{ t('cases.download_ics') }}</a>
+        <ul v-if="deadlines.length" class="case-list">
           <li v-for="(d, idx) in deadlines" :key="`${d.case_id}-${d.document_id}-${idx}`">
             <span :class="['deadline-badge', d.status]">{{ t(`cases.deadline_status.${d.status}`) }}</span>
             <b>{{ d.date }}</b> · {{ d.label }} —
@@ -178,13 +283,28 @@ watch(caseId, () => void load())
       <section class="panel">
         <div class="panel-body">
           <RouterLink to="/cases">← {{ t('cases.back') }}</RouterLink>
-          <h2>{{ detail.name }}</h2>
+          <form v-if="renaming" class="inline-form" @submit.prevent="saveRename">
+            <label class="visually-hidden" for="case-rename">{{ t('cases.rename') }}</label>
+            <input id="case-rename" v-model="renameValue" maxlength="120" />
+            <button class="button primary" type="submit" :disabled="!renameValue.trim()">{{ t('cases.save') }}</button>
+            <button class="button" type="button" @click="renaming = false">{{ t('common.cancel') }}</button>
+          </form>
+          <div v-else class="inline-form case-title">
+            <h2>{{ detail.name }}</h2>
+            <button class="button" type="button" data-testid="rename-case" @click="startRename">{{ t('cases.rename') }}</button>
+          </div>
 
           <h3>{{ t('cases.documents') }}</h3>
           <ul class="case-list">
             <li v-for="doc in detail.documents" :key="doc.document_id">
               <span>{{ doc.filename }}</span>
-              <span v-if="doc.facts_extracted" class="control-help">✓ {{ t('cases.extracted') }}</span>
+              <span v-if="doc.extract_status === 'pending' || doc.extract_status === 'running'" class="control-help" role="status">
+                {{ t(`cases.extract_status.${doc.extract_status}`, { progress: doc.extract_progress ?? 0 }) }}
+              </span>
+              <span v-else-if="doc.extract_status === 'failed'" class="extract-error" role="alert">
+                {{ t('cases.extract_status.failed', { error: doc.extract_error ?? '' }) }}
+              </span>
+              <span v-else-if="doc.facts_extracted" class="control-help">✓ {{ t('cases.extracted') }}</span>
               <button class="button" type="button" :disabled="busy" @click="removeDocument(doc.document_id)">{{ t('cases.remove') }}</button>
             </li>
           </ul>
@@ -198,10 +318,11 @@ watch(caseId, () => void load())
           </div>
           <div class="inline-form">
             <button class="button primary" type="button" :disabled="busy || !detail.documents.length" @click="analyze">
-              {{ progress ? t('cases.analyzing', progress) : t('cases.analyze') }}
+              {{ busy ? t('cases.analyzing') : t('cases.analyze') }}
             </button>
             <select v-model="reportFormat" aria-label="Report format">
               <option value="html">HTML</option>
+              <option value="docx">Word (DOCX)</option>
               <option value="md">Markdown</option>
             </select>
             <a class="button" :href="casesApi.reportUrl(detail.id, reportFormat)" download>
@@ -268,17 +389,47 @@ watch(caseId, () => void load())
           <h3>{{ t('cases.facts') }}</h3>
           <table v-if="detail.facts.length" class="facts-table">
             <thead>
-              <tr><th></th><th>{{ t('cases.fact_value') }}</th><th>{{ t('cases.fact_source') }}</th><th></th></tr>
+              <tr><th></th><th>{{ t('cases.fact_value') }}</th><th>{{ t('cases.fact_source') }}</th><th></th><th></th></tr>
             </thead>
             <tbody>
               <tr v-for="fact in detail.facts" :key="fact.id">
                 <td>{{ fact.label }}</td>
                 <td>{{ fact.value }} {{ fact.unit }}</td>
                 <td>{{ fact.document_name }}<template v-if="fact.page">, {{ t('cases.page', { page: fact.page }) }}</template><br /><small>«{{ fact.quote }}»</small></td>
-                <td>{{ fact.reliable ? t('cases.confirmed') : t('cases.unconfirmed') }}</td>
+                <td>{{ fact.manual ? t('cases.manual') : fact.reliable ? t('cases.confirmed') : t('cases.unconfirmed') }}</td>
+                <td class="fact-actions">
+                  <button class="button" type="button" @click="editFact(fact)">{{ t('cases.edit_fact') }}</button>
+                  <button class="button danger-text" type="button" @click="deleteFact(fact.id)">{{ t('cases.delete_fact') }}</button>
+                </td>
               </tr>
             </tbody>
           </table>
+          <button v-if="!factForm && detail.documents.length" class="button" type="button" data-testid="add-fact" @click="newFact">
+            {{ t('cases.add_fact') }}
+          </button>
+          <form v-if="factForm" class="fact-form" data-testid="fact-form" @submit.prevent="saveFact">
+            <label>{{ t('cases.fact_document') }}
+              <select v-model="factForm.document_id" :disabled="editingFactId !== null">
+                <option v-for="doc in detail.documents" :key="doc.document_id" :value="doc.document_id">{{ doc.filename }}</option>
+              </select>
+            </label>
+            <label>{{ t('cases.fact_key') }}
+              <select v-model="factForm.key">
+                <option v-for="key in factKeys" :key="key" :value="key">{{ t(`cases.fact_label.${key}`) }}</option>
+              </select>
+            </label>
+            <label>{{ t('cases.fact_value') }}
+              <input v-model="factForm.value" required maxlength="60" :type="['contract_date', 'due_date', 'delivery_date'].includes(factForm.key) ? 'date' : 'text'" />
+            </label>
+            <label>{{ t('cases.fact_unit') }} <input v-model="factForm.unit" maxlength="20" /></label>
+            <label>{{ t('cases.fact_page') }} <input v-model.number="factForm.page" type="number" min="1" /></label>
+            <label class="wide">{{ t('cases.fact_note') }} <input v-model="factForm.note" maxlength="400" /></label>
+            <p class="control-help wide">{{ t('cases.fact_value_hint') }}</p>
+            <div class="inline-form wide">
+              <button class="button primary" type="submit" :disabled="!factForm.value.trim()">{{ t('cases.save') }}</button>
+              <button class="button" type="button" @click="factForm = null">{{ t('common.cancel') }}</button>
+            </div>
+          </form>
         </div>
       </section>
 
@@ -323,5 +474,12 @@ watch(caseId, () => void load())
 blockquote { margin: 4px 0; padding-left: 12px; border-left: 3px solid var(--border, #d0d7de); }
 blockquote footer, small { opacity: 0.75; }
 .facts-table { width: 100%; border-collapse: collapse; }
+.case-title { align-items: center; }
+.case-title h2 { margin: 0; }
+.extract-error { color: #cf222e; }
+.fact-actions { white-space: nowrap; }
+.fact-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px 12px; }
+.fact-form label { display: grid; gap: 4px; }
+.fact-form .wide { grid-column: 1 / -1; }
 .facts-table th, .facts-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border, #d0d7de); vertical-align: top; }
 </style>

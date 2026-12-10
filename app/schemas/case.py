@@ -60,6 +60,32 @@ class CaseDocumentRead(BaseModel):
     filename: str
     status: str
     facts_extracted: bool
+    extract_status: Literal["none", "pending", "running", "done", "failed"] = "none"
+    extract_progress: int = 0
+    extract_error: str | None = None
+
+
+class CaseRename(CaseCreate):
+    pass
+
+
+class CaseFactWrite(BaseModel):
+    """A term entered or corrected by the lawyer."""
+
+    document_id: int
+    key: FactKey
+    value: str = Field(min_length=1, max_length=60)
+    unit: str = Field(default="", max_length=20)
+    page: int | None = Field(default=None, ge=1)
+    note: str = Field(default="", max_length=400)
+
+    @field_validator("value")
+    @classmethod
+    def check_value(cls, value: str, info) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Value is required")
+        return value
 
 
 class CaseFactRead(BaseModel):
@@ -73,6 +99,7 @@ class CaseFactRead(BaseModel):
     quote: str
     page: int | None
     reliable: bool  # quote found in the document AND the value appears in the quote
+    manual: bool = False  # entered by the lawyer
 
 
 class CaseDocumentRef(BaseModel):

@@ -72,6 +72,7 @@ def fact_read(fact, filenames: dict[int, str]) -> CaseFactRead:
         id=fact.id, document_id=fact.document_id, document_name=filenames[fact.document_id],
         key=fact.key, label=FACT_LABELS.get(fact.key, fact.key), value=fact.value, unit=fact.unit,
         quote=fact.quote, page=fact.page, reliable=fact_reliable(fact),
+        manual=bool(getattr(fact, "manual", False)),
     )
 
 

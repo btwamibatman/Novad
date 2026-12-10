@@ -389,6 +389,24 @@ export interface CaseFact {
   quote: string
   page: number | null
   reliable: boolean
+  manual?: boolean
+}
+
+export type CaseFactKey =
+  | 'contract_date'
+  | 'payment_term_days'
+  | 'total_amount'
+  | 'due_date'
+  | 'delivery_date'
+  | 'penalty_rate_percent_per_day'
+
+export interface CaseFactWrite {
+  document_id: number
+  key: CaseFactKey
+  value: string
+  unit?: string
+  page?: number | null
+  note?: string
 }
 
 export interface CaseTimelineEntry {
@@ -418,7 +436,15 @@ export interface CaseDetail {
   id: number
   name: string
   created_at: string
-  documents: { document_id: number; filename: string; status: string; facts_extracted: boolean }[]
+  documents: {
+    document_id: number
+    filename: string
+    status: string
+    facts_extracted: boolean
+    extract_status?: 'none' | 'pending' | 'running' | 'done' | 'failed'
+    extract_progress?: number
+    extract_error?: string | null
+  }[]
   parties: CaseParty[]
   facts: CaseFact[]
   timeline: CaseTimelineEntry[]

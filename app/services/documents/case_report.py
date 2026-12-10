@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from html import escape
+import io
 
 from app.schemas.case import CaseDetail, CaseReview
 
@@ -58,6 +59,62 @@ def render_case_report_markdown(detail: CaseDetail, review: CaseReview) -> str:
 
     lines.append("")
     return "\n".join(lines)
+
+
+def render_case_report_docx(detail: CaseDetail, review: CaseReview) -> bytes:
+    """The same report as a Word file: lawyers edit and send reports in Word."""
+    from docx import Document as WordDocument
+
+    word = WordDocument()
+    word.add_heading(f"Отчёт по делу: {detail.name}", level=0)
+    word.add_paragraph(f"Документы: {', '.join(d.filename for d in detail.documents) or '—'}")
+
+    def quote(text: str) -> None:
+        paragraph = word.add_paragraph(f"«{text}»")
+        paragraph.paragraph_format.left_indent = 360000  # ~1 cm in EMU
+        paragraph.runs[0].italic = True
+
+    word.add_heading("Участники", level=1)
+    if not detail.parties:
+        word.add_paragraph("Корректных ИИН/БИН не найдено.")
+    for p in detail.parties:
+        docs = ", ".join(f"{d.filename}{_page_suffix(d.page)}" for d in p.documents)
+        word.add_paragraph(f"{p.kind} {p.number} ({docs})", style="List Bullet")
+        if p.context:
+            quote(p.context)
+
+    word.add_heading("Сверка документов (без ИИ)", level=1)
+    if not review.findings:
+        word.add_paragraph("Расхождений не найдено.")
+    for f in review.findings:
+        params = ", ".join(f"{k}={v}" for k, v in f.params.items())
+        word.add_paragraph(f"[{f.severity}] {f.code} ({params})", style="List Bullet")
+        word.add_paragraph(f"{f.primary_document_name}{_page_suffix(f.primary_page)}:")
+        quote(f.primary_quote)
+        word.add_paragraph(f"{f.secondary_document_name}{_page_suffix(f.secondary_page)}:")
+        quote(f.secondary_quote)
+
+    word.add_heading("Противоречия (по извлечённым условиям)", level=1)
+    if not detail.contradictions:
+        word.add_paragraph("Противоречий не найдено.")
+    for c in detail.contradictions:
+        word.add_paragraph(c.label, style="List Bullet")
+        for v in c.values:
+            word.add_paragraph(f"{f'{v.value} {v.unit}'.strip()} — {v.document_name}{_page_suffix(v.page)}:")
+            quote(v.quote)
+
+    word.add_heading("Хронология", level=1)
+    if not detail.timeline:
+        word.add_paragraph("Подтверждённых дат нет.")
+    for entry in detail.timeline:
+        word.add_paragraph(
+            f"{entry.date} · {entry.label} — {entry.document_name}{_page_suffix(entry.page)}", style="List Number"
+        )
+        quote(entry.quote)
+
+    buffer = io.BytesIO()
+    word.save(buffer)
+    return buffer.getvalue()
 
 
 def render_case_report_html(detail: CaseDetail, review: CaseReview) -> str:

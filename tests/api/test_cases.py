@@ -2,6 +2,8 @@ import json
 import re
 
 from app.services.ai.provider import AIGenerationResult
+from app.services.case_extraction_jobs import run_next_case_extraction
+from tests.conftest import TestingSessionLocal
 from tests.api.test_library import chunk_index_of, process
 from tests.documents.test_identifiers import valid_bin, valid_iin
 
@@ -16,6 +18,16 @@ def attach(client, case_id: int, document_id: int) -> dict:
     response = client.post(f"/api/cases/{case_id}/documents", json={"document_id": document_id})
     assert response.status_code == 200
     return response.json()
+
+
+def extract(client, case_id: int, document_id: int) -> dict:
+    """Queue extraction, let the worker run it, return the case as the UI would poll it."""
+    response = client.post(f"/api/cases/{case_id}/documents/{document_id}/extract")
+    assert response.status_code == 202, response.text
+    assert response.json()["documents"]
+    while run_next_case_extraction(TestingSessionLocal):
+        pass
+    return client.get(f"/api/cases/{case_id}").json()
 
 
 def fake_facts(monkeypatch, facts_by_marker: dict[str, list[dict]]):
@@ -81,9 +93,7 @@ def test_contradiction_between_documents_is_found_and_unverified_values_are_not(
     })
 
     for document_id in (contract, invoice):
-        response = client.post(f"/api/cases/{case_id}/documents/{document_id}/extract")
-        assert response.status_code == 200
-    detail = client.get(f"/api/cases/{case_id}").json()
+        detail = extract(client, case_id, document_id)
 
     contradiction = next(item for item in detail["contradictions"] if item["key"] == "payment_term_days")
     assert {(v["value"], v["document_name"]) for v in contradiction["values"]} == {
@@ -104,8 +114,9 @@ def test_extracting_again_replaces_previous_facts(client, analysis_runner, monke
     fake_facts(monkeypatch, {"Payment within 30": [
         {"key": "payment_term_days", "value": "30", "unit": "days", "quote": "within 30 days"}]})
     for _ in range(2):
-        detail = client.post(f"/api/cases/{case_id}/documents/{doc}/extract").json()
+        detail = extract(client, case_id, doc)
     assert len(detail["facts"]) == 1
+    assert detail["documents"][0]["extract_status"] == "done"
 
 
 def test_extract_rejects_documents_outside_the_case(client, analysis_runner):

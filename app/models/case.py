@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import false as sa_false
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
@@ -34,6 +35,13 @@ class CaseDocument(Base):
         ForeignKey("documents.id", ondelete="CASCADE"), index=True, nullable=False
     )
     added_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+    # term extraction runs in the worker: none | pending | running | done | failed
+    extract_status: Mapped[str] = mapped_column(
+        String(20), index=True, default="none", server_default="none", nullable=False
+    )
+    extract_progress: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
+    extract_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    extract_requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class CaseFact(Base):
@@ -56,4 +64,6 @@ class CaseFact(Base):
     chunk_index: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     text_matched: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     value_checked: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    # entered or corrected by the lawyer; kept when the model re-extracts the document
+    manual: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false(), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)

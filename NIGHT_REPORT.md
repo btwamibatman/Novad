@@ -63,10 +63,10 @@
 # Ночь 2 (Novad)
 
 - **Старт:** 2026-12-10 05:25:45 +05:00
-- **Конец:** 2026-12-10 06:15:13 +05:00
+- **Конец:** 2026-12-10 06:19:53 +05:00
 - **Дедлайн:** 08:55
 - **Ветка:** `night/gemini-2` (от `night/gemini-1`)
-- **Число коммитов:** 30 (7 по задачам очереди + 12 кругов укрепления + отчёты)
+- **Число коммитов:** 33 (7 по задачам очереди + 14 кругов укрепления + отчёты)
   - `c8bede4` `feat(eval): add deterministic contract review golden set and evaluation harness`
   - `8ed594a` `feat(cases): add deterministic cross-document case review endpoint and UI`
   - `aeea25e` `feat(cases): add HTML and Markdown case report export with XSS escaping`
@@ -96,8 +96,11 @@
   - `98142fb` `fix(review): skip separatorless table headers with year and recognize kk molsherinen penalty caps`
   - `23d6ca0` `docs: update NIGHT_REPORT for night/gemini-2 hardening rounds 10-11`
   - `6b2ab4a` `fix(review): handle word-form cents, VAT year/percent, and billing period deadlines`
+  - `59571c3` `docs: update NIGHT_REPORT for night/gemini-2 hardening round 12`
+  - `cb490e4` `fix(review): handle kk billing periods, KZT/RUB codes, and preamble party roles`
+  - `59b0ac0` `fix(review): skip VAT year ranges and recognize kk aspauga tiis penalty caps`
 - **Исходные тесты:** бэкенд 332, фронтенд 84.
-- **Итоговые тесты:** бэкенд 388, фронтенд 90.
+- **Итоговые тесты:** бэкенд 395, фронтенд 90.
 
 ## Задачи (Ночь 2)
 
@@ -229,12 +232,28 @@
     - Исправлены 3 ложных срабатывания в `contract_review.py`: разбор дробной части прописью после закрывающей скобки через `words_to_numbers` в `check_amount_words` (окно `tail` расширено до 60 символов); пропуск лет и процентов сразу после числа в `check_vat` (`%|пайыз|процент|г.|года|ж.|жыл`); пропуск расчётных периодов `_BILLING_PERIOD_RU` (`за [отчетный] период до ...`) в `check_deadlines_before_contract`.
     - Добавлены 4 unit-теста в `tests/documents/test_contract_review.py` (включая проверку сохранения истинных срабатываний и самопроверку на пустой ввод и смешанный ru/kk шум).
 
+20. **Укрепление (круг 13) — сделано**
+    - Коммит: `cb490e4`
+    - Файлы: `app/services/documents/contract_review.py`, `eval/review_golden/clean_{54..57}*`, `tests/documents/test_contract_review.py`
+    - Добавлены 4 сложных документа-ловушки (`clean_54`–`clean_57`: казахские расчётные периоды `01.03.2026 жылға дейінгі кезең үшін` / `05.02.2026 ж. дейінгі есепті кезең` и заголовок раздела `қолданылу мерзімі`, буквенные коды валют `KZT` / `RUB` с тиынами/копейками после скобок, роль второй стороны в преамбуле без двоеточия `и Заказчик Петров П.П., ИИН ...`, смешанный ru/kk документ).
+    - До/после на 79 документах `eval.review_eval`: до правок `TP=22, FP=8, FN=0` (`Prec=0.733, Rec=1.000, F1=0.846`); после правок `TP=22, FP=0, FN=0` (`Prec=1.000, Rec=1.000, F1=1.000`).
+    - Исправлены 4 проблемы в `contract_review.py`: добавлен `_BILLING_PERIOD_KK` в `check_deadlines_before_contract`; расширен `SECTIONS["term"]` (`қолданыл\w*`); добавлены `kzt|rub|rur` в `_CURRENCY_UNIT`; расширен `_OTHER_PARTY_CUE` ролями сторон перед ФИО с заглавной буквы без двоеточия.
+    - Добавлены 4 unit-теста в `tests/documents/test_contract_review.py` (включая проверку сохранения срабатываний и самопроверку на пустой ввод и большой kk/ru шум).
+
+21. **Укрепление (круг 14) — сделано**
+    - Коммит: `59b0ac0`
+    - Файлы: `app/services/documents/contract_review.py`, `eval/review_golden/clean_{58..60}*`, `tests/documents/test_contract_review.py`
+    - Добавлены 3 сложных документа-ловушки (`clean_58`–`clean_60`: диапазон лет после НДС `НДС 2025-2026 гг.`, казахское ограничение неустойки `10%-дан аспауға тиіс`, смешанный ru/kk документ с таблицей без разделителя и цифрами в заголовке `Сумма с НДС 12%`).
+    - До/после на 82 документах `eval.review_eval`: до правок `TP=22, FP=3, FN=0` (`Prec=0.880, Rec=1.000, F1=0.936`); после правок `TP=22, FP=0, FN=0` (`Prec=1.000, Rec=1.000, F1=1.000`).
+    - Исправлены 2 ложных срабатывания в `contract_review.py`: пропуск диапазонов лет `2025-2026 гг.` в `check_vat`; добавление `аспауға` в `_CAP` и `_CAP_PERCENT_AFTER` в `check_penalties`.
+    - Добавлены 3 unit-теста в `tests/documents/test_contract_review.py` (включая проверку сохранения `vat_mismatch` и `uncapped_penalty`, а также самопроверку на пустой ввод и смешанный шум).
+
 ## Результаты проверок (Ночь 2, после последнего изменения кода)
-- **Бэкенд (`pytest -q`):** `388 passed` (было 332 → стало 388).
+- **Бэкенд (`pytest -q`):** `395 passed` (было 332 → стало 395).
 - **Фронтенд (`npm test`):** `17 passed` файлов, `90 passed` тестов (было 84 → стало 90).
-- **Сборка фронтенда (`npm run build`):** OK (`vue-tsc` + `vite build`, `built in 559ms`).
+- **Сборка фронтенда (`npm run build`):** OK (`vue-tsc` + `vite build`, `built in 1.40s`).
 - **Python compileall (`compileall -q app eval`):** OK.
-- **Eval `review_eval` (75 документов):** `TP=22, FP=0, FN=0`, `Precision=1.000, Recall=1.000, F1=1.000`.
+- **Eval `review_eval` (82 документа):** `TP=22, FP=0, FN=0`, `Precision=1.000, Recall=1.000, F1=1.000`.
 - **Eval replay (`eval/cassettes/baseline.jsonl`):** OK, `F1 reliable overall = 0.73` (временные `eval/runs/check.*` удалены).
 
 ## Проблемы, упёршиеся в стоп-правило, и вопросы владельцу

@@ -77,6 +77,44 @@ def test_concurrent_remove_stored_file_is_idempotent_under_race(tmp_path):
     assert not path.exists()
 
 
+def test_remove_stored_file_waits_out_a_delete_pending_file(monkeypatch):
+    """Windows: a concurrent unlink leaves the file delete-pending and ours gets WinError 5."""
+    path = Path(settings.storage_dir) / "pending.pdf"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(b"pdf")
+    real_unlink = Path.unlink
+    calls = {"n": 0}
+
+    def pending_unlink(self, missing_ok=False):
+        calls["n"] += 1
+        if calls["n"] < 4:  # still delete-pending: the file exists, unlink is refused
+            raise PermissionError(5, "Access is denied")
+        real_unlink(self, missing_ok=missing_ok)
+
+    monkeypatch.setattr("app.services.file_storage.REMOVE_BACKOFF_SECONDS", 0)
+    monkeypatch.setattr(Path, "unlink", pending_unlink)
+    remove_stored_file(str(path))
+
+    assert calls["n"] == 4
+    assert not path.exists()
+
+
+def test_remove_stored_file_still_raises_for_a_really_locked_file(monkeypatch):
+    path = Path(settings.storage_dir) / "locked.pdf"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(b"pdf")
+
+    def locked_unlink(self, missing_ok=False):
+        raise PermissionError(5, "Access is denied")
+
+    monkeypatch.setattr("app.services.file_storage.REMOVE_BACKOFF_SECONDS", 0)
+    monkeypatch.setattr(Path, "unlink", locked_unlink)
+    with pytest.raises(PermissionError):
+        remove_stored_file(str(path))
+    monkeypatch.undo()
+    path.unlink()
+
+
 def test_regex_pii_masking_handles_ocr_spacing_and_mixed_language_noise():
     session = PIIMaskingSession([RegexPIIRecognizer()], enabled=True)
 

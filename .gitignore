@@ -28,3 +28,6 @@ notes.md
 /storage
 documents.db
 .storage
+
+# Novad backups contain client documents
+/backups/

@@ -260,5 +260,40 @@ def test_adversarial_round5_mixed_noise_no_crash():
     assert codes(text) == []
 
 
+def test_technical_standards_are_not_flagged_as_dates():
+    text = "ДОГОВОР № 27\nТовар соответствует ГОСТ 12.03.99, ГОСТ Р 52.01.08, СНиП 02.04.85, СанПиН 01.02.24, СТ РК 12.03.20, ТУ 14.01.20, ISO 09.01.15."
+    assert codes(text) == []
+
+
+def test_past_rendered_services_before_contract_date_not_flagged_as_deadline():
+    text = (
+        "ДОГОВОР № 28\n"
+        "г. Астана, 15.05.2026 г.\n"
+        "Оплата за услуги, оказанные до 01.05.2026 г., и товары, поставленные до 10.05.2026 г., производится в течение 5 дней.\n"
+        "01.05.2026 ж. дейін көрсетілген қызметтер үшін төлем 5 күн ішінде жүргізіледі.\n"
+        "Оплата, ответственность, споры, форс-мажор, действует до, реквизиты."
+    )
+    assert codes(text) == []
+
+
+def test_party_role_seller_and_lessor_stop_identifier_scan():
+    text = (
+        "ДОГОВОР № 29\n"
+        "ТОО «Альфа» (БИН 050640001206).\n"
+        "Исполнитель: ТОО «Альфа»\n"
+        "Продавец: Иванов И.И., ИИН 850312408242\n"
+        "Арендодатель: Петров П.П., ИИН 900722562819\n"
+        "Оплата, ответственность, споры, форс-мажор, действует до, реквизиты."
+    )
+    assert codes(text) == []
+
+
+def test_adversarial_round6_empty_kk_ocr_noise_no_crash():
+    assert codes("") == []
+    noisy = "ГОСТ Р  дейін көрсетілген Продавец: \n" * 300
+    assert codes(noisy) == []
+
+
+
 
 

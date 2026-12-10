@@ -43,7 +43,7 @@ _TABLE_SUBTOTAL_OR_VAT = re.compile(
 )
 _CLAUSE_PREFIX = re.compile(
     r"(?:^|[^\wа-яёәіңғүұқөһ])(?:пп?\.|пункт\w*|подпункт\w*|тарма\w*|т\.|ст\.|стать\w*|бап\w*|раздел\w*|бөлім\w*|№"
-    r"|окэд|кпвэд|тн\s*вэд|код\w*)\s*$",
+    r"|окэд|кпвэд|тн\s*вэд|код\w*|гост(?:\s+р)?|снип|санпин|ст\s+рк|ту|исо|iso)\s*$",
     re.IGNORECASE,
 )
 _CAP_PERCENT_BEFORE = re.compile(r"(?:не\s+более|не\s+может\s+превышать|не\s+превышающ\w*|максимум|в\s+пределах)\s*$", re.IGNORECASE)
@@ -54,6 +54,14 @@ _RELATIVE_DURATION_RU = re.compile(
     re.IGNORECASE,
 )
 _RELATIVE_DURATION_KK = re.compile(r"(?:күн\s+ішінде|жұмыс\s+күні|күнтізбелік\s+күн)\s*$", re.IGNORECASE)
+_PAST_PARTICIPLE_RU = re.compile(
+    r"^(?:поставл|оплач|исполн|выполн|оказа|отгруж|переда)\w*нн(?:ый|ая|ое|ые|ого|ой|ому|ым|ых|ую)\b",
+    re.IGNORECASE,
+)
+_PAST_PARTICIPLE_KK = re.compile(
+    r"^\s*(?:көрсетілген|орындалған|жеткізілген|атқарылған|берілген|төленген|жасалған)\b",
+    re.IGNORECASE,
+)
 _BANK_CONTEXT = re.compile(r"(?:ИИК|IBAN|ЖСК|БИК|БСК|банк\w*|к/с|корр\.?\s*счет)\s*[^\n]{0,40}$|\bв\s+$", re.IGNORECASE)
 _PARTY_NAME = re.compile(
     r'(?:(?:ТОО|АО|ЖШС|АҚ|ГКП|РГП|КГП|ИП|ЖК|КХ|ШҚ|LLP|JSC)\s*[«"„]([^»"”\n]{2,60})[»"”]'
@@ -61,7 +69,8 @@ _PARTY_NAME = re.compile(
 )
 _OTHER_PARTY_CUE = re.compile(
     r"(?:\b(?:ИП|ЖК|КХ|ШҚ)\s+[А-ЯЁӘІҢҒҮҰҚӨҺ]"
-    r"|(?:\n|^)\s*(?:Покупатель|Заказчик|Подрядчик|Исполнитель|Арендатор|Тапсырыс беруші|Сатып алушы|Мердігер|Орындаушы)\s*:)"
+    r"|(?:\n|^)\s*(?:Покупатель|Заказчик|Подрядчик|Исполнитель|Арендатор|Поставщик|Продавец|Арендодатель|Займодавец|Кредитор|Должник|Принципал|Агент|Комитент|Комиссионер"
+    r"|Тапсырыс беруші|Сатып алушы|Мердігер|Орындаушы|Жеткізуші|Сатушы|Жалға беруші|Қарыз беруші)\s*:)"
 )
 
 SECTIONS = {
@@ -241,11 +250,15 @@ def check_deadlines_before_contract(ordered_chunks, full_text: str) -> list[Find
             for match in _DEADLINE_CUE.finditer(sentence):
                 cue = match.group(0).lower()
                 if cue in {"дейін", "кешіктірмей"}:
+                    if _PAST_PARTICIPLE_KK.match(sentence[match.end() : match.end() + 30]):
+                        continue
                     before_cue = sentence[max(0, match.start() - 60) : match.start()].rsplit(",", 1)[-1]
                     if _RELATIVE_DURATION_KK.search(before_cue.strip()):
                         continue
                     found = dates_in(before_cue)[-1:]
                 else:
+                    if _PAST_PARTICIPLE_RU.match(match.group(0)):
+                        continue
                     snippet = sentence[match.start() : match.end() + 60].split(",", 1)[0]
                     if _RELATIVE_DURATION_RU.match(snippet):
                         continue

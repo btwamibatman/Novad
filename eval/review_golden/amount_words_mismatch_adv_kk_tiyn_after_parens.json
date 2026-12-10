@@ -1,0 +1,9 @@
+[
+  {
+    "code": "amount_words_mismatch",
+    "params": {
+      "digits": "2500000.75",
+      "words": "2400000"
+    }
+  }
+]

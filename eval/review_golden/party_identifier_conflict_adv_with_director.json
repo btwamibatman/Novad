@@ -1,0 +1,10 @@
+[
+  {
+    "code": "party_identifier_conflict",
+    "params": {
+      "party": "ТОО «Вектор»",
+      "first": "050640001206",
+      "second": "050640001216"
+    }
+  }
+]

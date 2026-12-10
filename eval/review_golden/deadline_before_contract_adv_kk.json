@@ -1,0 +1,9 @@
+[
+  {
+    "code": "deadline_before_contract",
+    "params": {
+      "deadline": "2026-03-01",
+      "contract_date": "2026-05-20"
+    }
+  }
+]

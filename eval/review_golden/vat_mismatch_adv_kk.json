@@ -1,0 +1,10 @@
+[
+  {
+    "code": "vat_mismatch",
+    "params": {
+      "vat": "150000",
+      "total": "1120000",
+      "expected": "120000.00"
+    }
+  }
+]

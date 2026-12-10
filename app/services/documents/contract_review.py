@@ -24,7 +24,13 @@ _DIGITS_WITH_WORDS = re.compile(rf"(?<![\d.,])({_AMOUNT})\s*%?\s*\(([^()\d]{{3,1
 _IDENTIFIER = re.compile(r"\b(ИИН|БИН|БСН|ЖСН|IIN|BIN)(?:/(?:ИИН|БИН|БСН|ЖСН))?[^\d\n]{0,12}(\d[\d  ]{8,18}\d)")
 _NUMERIC_DATE = re.compile(r"(?<![\d.])(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})(?![\d.]?\d)")
 _VAT = re.compile(r"(?:НДС|ҚҚС)(?:\s*12\s*%)?\s*[:—–-]?\s*(" + _AMOUNT + ")", re.IGNORECASE)
-_VAT_EXCLUDED_HINT = re.compile(r"без\s+(?:уч[её]та\s+)?НДС|ҚҚС-?сыз|ҚҚС\s+есебінсіз|сверх|кроме\s+того", re.IGNORECASE)
+# "сверх"/"кроме того" count only right next to VAT: "НДС начисляется сверх цены", "Кроме того, НДС".
+# On their own ("расходы сверх цены не возмещаются") they would hide a wrong VAT amount.
+_VAT_EXCLUDED_HINT = re.compile(
+    r"без\s+(?:уч[её]та\s+)?НДС|ҚҚС-?сыз|ҚҚС\s+есебінсіз"
+    r"|(?:НДС|ҚҚС)\s+(?:\w+\s+){0,2}сверх|сверх\s+(?:\w+\s+){0,2}(?:НДС|ҚҚС)|кроме\s+того,?\s*(?:НДС|ҚҚС)",
+    re.IGNORECASE,
+)
 _TOTAL_HINT = re.compile(r"итого|всего|барлығы|составляет|құрайды|цена|стоимость|сумма|сомасы", re.IGNORECASE)
 _PER_DAY = re.compile(r"кажд\w* день|за день|әрбір\s+(?:\w+\s+){0,2}күн", re.IGNORECASE)
 _PERCENT = re.compile(r"(\d+(?:[.,]\d+)?)\s*(?:%|процент\w*|пайыз\w*)", re.IGNORECASE)
@@ -199,7 +205,9 @@ def check_dates(text: str, page: int | None) -> list[Finding]:
     findings = []
     for match in _NUMERIC_DATE.finditer(text):
         line_start = text.rfind("\n", 0, match.start()) + 1
-        if _CLAUSE_PREFIX.search(text[max(0, match.start() - 20) : match.start()]) or _CHAINED_CLAUSE_PREFIX.search(
+        # dd.mm.yyyy with a real-looking year is a date even after "по счету", "п." etc.
+        full_year = len(match.group(3)) == 4 and 1990 <= int(match.group(3)) <= 2100
+        if not full_year and _CLAUSE_PREFIX.search(text[max(0, match.start() - 20) : match.start()]) or _CHAINED_CLAUSE_PREFIX.search(
             text[max(line_start, match.start() - 80) : match.start()]
         ):
             continue
@@ -208,7 +216,7 @@ def check_dates(text: str, page: int | None) -> list[Finding]:
             and not text[line_start : match.start()].strip()
             and (
                 re.match(r"\.\s", text[match.end() : match.end() + 2])
-                or re.match(r"\s+(?!(?:г\.|года\b|ж\.|жыл\w*\b))[^\d\s]", text[match.end() : match.end() + 12], re.IGNORECASE)
+                or re.match(r"\s+(?!(?:г\.|года\b|ж\.|жыл\w*\b))[^\d\s—–-]",text[match.end() : match.end() + 12], re.IGNORECASE)
             )
         ):
             continue
@@ -245,7 +253,7 @@ def check_vat(text: str, page: int | None) -> list[Finding]:
                 candidates += [n for n in digit_numbers(line) if n > vat * 5]
         if not candidates:
             continue
-        vat_excluded = bool(_VAT_EXCLUDED_HINT.search(window))
+        vat_excluded = bool(_VAT_EXCLUDED_HINT.search(window + match.group(0)))
         tol = max(Decimal("1"), vat * Decimal("0.005"))
         if any(
             abs(total * 12 / 112 - vat) <= tol
@@ -259,6 +267,27 @@ def check_vat(text: str, page: int | None) -> list[Finding]:
             "expected": f"{(total * 12 / 112).quantize(Decimal('0.01')):f}",
         }))
     return findings
+
+
+_CAP_OBJECT = re.compile(
+    r"\d|%|процент|пайыз|сумм|стоимост|цен[аыеу]|размер|обязательств|тенге|теңге|сома|құн",
+    re.IGNORECASE,
+)
+
+
+def _penalty_cap(sentence: str) -> bool:
+    """A cap counts only if it limits money or a share ("не более 10%"), not "не более 100 тонн"."""
+    for cap in _CAP.finditer(sentence):
+        after = sentence[cap.end() : cap.end() + 40]
+        before = sentence[max(0, cap.start() - 40) : cap.start()]
+        if re.match(r"\s*\d[\d\s.,]*\s*(?:тонн|кг|шт|ед|партий|м\b|км|л\b|дн|час|месяц|раз)", after, re.IGNORECASE):
+            continue
+        if _CAP_OBJECT.search(after):
+            return True
+        # kk puts the limit before the verb: "10%-дан аспайтын", "шарт сомасынан аспайды"
+        if re.search(r"(?:%|пайыз|сома|құн)\S*\s+(?:мөлшерінен\s+)?$", before, re.IGNORECASE):
+            return True
+    return False
 
 
 def check_penalties(text: str, page: int | None) -> list[Finding]:
@@ -285,7 +314,7 @@ def check_penalties(text: str, page: int | None) -> list[Finding]:
         if rate > HIGH_DAILY_PENALTY:
             findings.append(Finding("high_daily_penalty", "medium", quote, page,
                                     {"rate": f"{rate.normalize():f}", "yearly": f"{(rate * 365).normalize():f}"}))
-        elif not _CAP.search(sentence):
+        elif not _penalty_cap(sentence):
             findings.append(Finding("uncapped_penalty", "low", quote, page, {"rate": f"{rate.normalize():f}"}))
     return findings
 
@@ -386,27 +415,34 @@ def check_table_totals(text: str, page: int | None) -> list[Finding]:
             data_rows = data_rows[1:]
         if len(data_rows) < 2:
             continue
-        if any(any(_TABLE_SUBTOTAL_OR_VAT.search(c) for c in cells[:-1]) for _, cells in data_rows):
-            continue
         values: list[Decimal] = []
+        # Discount, VAT, advance rows may be added, subtracted or only informative ("в т.ч.").
+        special: list[Decimal] = []
         valid = True
         for _, cells in data_rows:
             if len(cells) != len(total_cells):
                 valid = False
                 break
-            if _NUMERIC_DATE.search(cells[-1]) or "%" in cells[-1] or re.match(r"^\s*[-−]\s*\d", cells[-1]):
+            if _NUMERIC_DATE.search(cells[-1]) or "%" in cells[-1]:
                 valid = False
                 break
             nums = digit_numbers(cells[-1])
             if len(nums) != 1:
                 valid = False
                 break
-            values.append(nums[0])
-        if not valid:
+            negative = bool(re.match(r"^\s*[-−]\s*\d", cells[-1]))
+            if negative or any(_TABLE_SUBTOTAL_OR_VAT.search(c) for c in cells[:-1]):
+                special.append(abs(nums[0]))
+            else:
+                values.append(nums[0])
+        if not valid or len(values) < 2 or len(special) > 3:
             continue
         row_sum = sum(values, Decimal("0"))
         total_val = total_nums[0]
-        if abs(row_sum - total_val) > Decimal("1"):
+        sums = {row_sum}
+        for value in special:
+            sums = {s + sign * value for s in sums for sign in (-1, 0, 1)}
+        if all(abs(s - total_val) > Decimal("1") for s in sums):
             findings.append(Finding(
                 "table_total_mismatch", "medium", " ".join(raw_total.split()), page,
                 {"sum": f"{row_sum.normalize():f}", "total": f"{total_val.normalize():f}"},

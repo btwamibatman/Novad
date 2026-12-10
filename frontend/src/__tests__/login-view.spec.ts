@@ -51,7 +51,7 @@ describe('login accessibility and language', () => {
     await wrapper.get('.language-button[lang="ru"]').trigger('click')
     expect(wrapper.get('[role="alert"]').text()).toBe('Неверное имя пользователя или пароль.')
     expect(wrapper.get('.password-toggle').text()).toBe('Показать пароль')
-    expect(wrapper.get('.auth-eyebrow').text()).toBe('Консоль документов')
+    expect(wrapper.get('.auth-eyebrow').text()).toBe('Novad')
     expect(document.documentElement.lang).toBe('ru')
     wrapper.unmount()
   })

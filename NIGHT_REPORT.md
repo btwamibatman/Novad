@@ -63,10 +63,10 @@
 # Ночь 2 (Novad)
 
 - **Старт:** 2026-12-10 05:25:45 +05:00
-- **Конец:** 2026-12-10 06:02:51 +05:00
+- **Конец:** 2026-12-10 06:06:35 +05:00
 - **Дедлайн:** 08:55
 - **Ветка:** `night/gemini-2` (от `night/gemini-1`)
-- **Число коммитов:** 23 (7 по задачам очереди + 8 кругов укрепления + отчёты)
+- **Число коммитов:** 25 (7 по задачам очереди + 9 кругов укрепления + отчёты)
   - `c8bede4` `feat(eval): add deterministic contract review golden set and evaluation harness`
   - `8ed594a` `feat(cases): add deterministic cross-document case review endpoint and UI`
   - `aeea25e` `feat(cases): add HTML and Markdown case report export with XSS escaping`
@@ -89,8 +89,10 @@
   - `8daae0a` `fix(review): exclude chained clause numbers, versions, ne dolzhna prevyshat caps, and consignee cues`
   - `97d13e2` `docs: update NIGHT_REPORT for night/gemini-2 hardening round 7`
   - `395d22a` `fix(review): handle currency inside parens with tiyn, nospace/range clauses, percent table cols, and director IIN`
+  - `9752593` `docs: update NIGHT_REPORT for night/gemini-2 hardening round 8`
+  - `aed5baf` `fix(review): handle subclause pp/chapters, penalty caps ne svyshe/aspaidy, and accountant IIN`
 - **Исходные тесты:** бэкенд 332, фронтенд 84.
-- **Итоговые тесты:** бэкенд 373, фронтенд 90.
+- **Итоговые тесты:** бэкенд 377, фронтенд 90.
 
 ## Задачи (Ночь 2)
 
@@ -190,12 +192,20 @@
     - Исправлены 4 ложных срабатывания в `contract_review.py`: учёт валюты в конце скобок перед `тиын`/`тійін`/`тн.`/`коп` в `check_amount_words`; допуск `\s*` и разделителей `[-–—]` в `_CHAINED_CLAUSE_PREFIX` (`check_dates`); пропуск ячеек с `%` в `check_table_totals`; добавление подпиcантов (`Директор`, `Генеральный директор`, `Руководитель`, `Представитель`, `Подписант`, `Басшы`, `Басшысы`, `Директоры`, `Өкіл`, `Өкілі`) в `_OTHER_PARTY_CUE` (`check_party_identifier_conflict`).
     - Добавлены 5 unit-тестов в `tests/documents/test_contract_review.py` (включая проверку сохранения срабатываний и самопроверку на пустой ввод и большой OCR-шум).
 
+16. **Укрепление (круг 9) — сделано**
+    - Коммит: `aed5baf`
+    - Файлы: `app/services/documents/contract_review.py`, `eval/review_golden/clean_{39..42}*`, `tests/documents/test_contract_review.py`
+    - Добавлены 4 сложных документа-ловушки (`clean_39`–`clean_42`: подпункты/главы/абзацы `п.п. 1.2.15`, `ст.ст. 12.15.20`, `гл. 3.1.25`, `абз. 2.4.15`, `ч. 1.2.18`, `разд. 4.1.20`; ограничения неустойки `но не свыше 10%`, `не превышающей 5%`, `ограничивается 15%`, `10%-дан аспайды`, `5%-дан көп емес`; ИИН/ЖСН бухгалтера `Главный бухгалтер:` / `Бухгалтер:` / `Бас бухгалтер:` / `Есепші:` в реквизитах юрлица перед его БИН; смешанный ru/kk OCR-текст с копейками/тиынами, таблицей без итога и `без учета НДС`).
+    - До/после на 64 документах `eval.review_eval`: до правок `TP=22, FP=13, FN=0` (`Prec=0.629, Rec=1.000, F1=0.772`); после правок `TP=22, FP=0, FN=0` (`Prec=1.000, Rec=1.000, F1=1.000`).
+    - Исправлены 3 ложных срабатывания в `contract_review.py`: добавлены `п.п.`, `ст.ст.`, `гл.`, `абз.`, `ч.`, `разд.` в `_CLAUSE_KEYWORDS` (`check_dates`); расширены `_CAP`, `_CAP_PERCENT_BEFORE`, `_CAP_PERCENT_AFTER` формулировками `не свыше`, `не выше`, `не превыша...`, `ограничивается`, `максимум`, `в пределах`, `аспайды`, `көп емес`, `шектеледі` (`check_penalties`); добавлены роли бухгалтера и контактного лица (`Главный бухгалтер`, `Гл. бухгалтер`, `Бухгалтер`, `Бас бухгалтер`, `Есепші`, `Контактное лицо`, `Байланыс тұлғасы`) в `_OTHER_PARTY_CUE` (`check_party_identifier_conflict`).
+    - Добавлены 4 unit-теста в `tests/documents/test_contract_review.py` (включая проверку сохранения срабатываний и самопроверку на пустой ввод и большой kk+OCR-шум).
+
 ## Результаты проверок (Ночь 2, после последнего изменения кода)
-- **Бэкенд (`pytest -q`):** `373 passed` (было 332 → стало 373).
+- **Бэкенд (`pytest -q`):** `377 passed` (было 332 → стало 377).
 - **Фронтенд (`npm test`):** `17 passed` файлов, `90 passed` тестов (было 84 → стало 90).
-- **Сборка фронтенда (`npm run build`):** OK (`vue-tsc` + `vite build`, `built in 534ms`).
+- **Сборка фронтенда (`npm run build`):** OK (`vue-tsc` + `vite build`, `built in 569ms`).
 - **Python compileall (`compileall -q app eval`):** OK.
-- **Eval `review_eval` (60 документов):** `TP=22, FP=0, FN=0`, `Precision=1.000, Recall=1.000, F1=1.000`.
+- **Eval `review_eval` (64 документа):** `TP=22, FP=0, FN=0`, `Precision=1.000, Recall=1.000, F1=1.000`.
 - **Eval replay (`eval/cassettes/baseline.jsonl`):** OK, `F1 reliable overall = 0.73` (временные `eval/runs/check.*` удалены).
 
 ## Проблемы, упёршиеся в стоп-правило, и вопросы владельцу

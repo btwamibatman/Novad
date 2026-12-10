@@ -1,0 +1,59 @@
+# Ночной отчёт (Novad)
+
+- **Старт:** 2026-12-10 04:58:31 +05:00
+- **Конец:** 2026-12-10 05:06:25 +05:00
+- **Ветка:** `night/gemini-1` (от `eval/case-extraction`)
+- **Число коммитов:** 6 (5 по задачам + финальный коммит с отчётом)
+  - `38634ba` `docs(eval): add case extraction evaluation report`
+  - `1472e0a` `feat(review): add deadline, table total, and party BIN/IIN conflict checks`
+  - `f119e82` `docs: rewrite project_overview for Novad and document library/cases/review endpoints`
+  - `fa5ccad` `feat(library): cap per-document chunks in library retrieval for source diversity`
+  - `3645a4f` `fix(storage): handle Windows NTFS delete-pending PermissionError in remove_stored_file`
+
+## Задачи
+
+1. **`eval/REPORT.md` — сделано**
+   - Файл: `eval/REPORT.md` (69 строк)
+   - Коммит: `38634ba`
+   - Все метрики и разбор ошибок получены командами `eval.run_eval compare` и `eval.analyze` для `baseline` и `normalize`.
+
+2. **Новые проверки в `contract_review.py` — сделано**
+   - Файлы: `app/services/documents/contract_review.py`, `app/schemas/contract_review.py`, `tests/documents/test_contract_review.py`, `frontend/src/i18n/en.json`, `frontend/src/i18n/ru.json`
+   - Коммит: `1472e0a`
+   - Реализованы и покрыты тестами:
+     - `deadline_before_contract` (`medium`) — через `dates_in` из `term_values.py`;
+     - `table_total_mismatch` (`medium`) — консервативный разбор pipe-таблиц со строкой «Итого/Всего/Барлығы»;
+     - `party_identifier_conflict` (`high`) — разные валидные ИИН/БИН у одной стороны в документе.
+   - Тест `test_no_high_severity_false_alarms_on_the_golden_set` проходит.
+
+3. **Документация (бэклог п. 9) — сделано**
+   - Файлы: `docs/project_overview.md`, `docs/api_endpoints.md`
+   - Коммит: `f119e82`
+   - Переписан `docs/project_overview.md` под Novad; в `docs/api_endpoints.md` добавлены маршруты `/api/library/*`, `/api/cases/*` и `GET /api/documents/{id}/review`.
+
+4. **Разнообразие документов в поиске библиотеки (бэклог п. 8) — сделано**
+   - Файлы: `app/services/documents/library.py`, `app/services/documents/retrieval.py`, `app/api/routes/library.py`, `tests/api/test_library.py`
+   - Коммит: `fa5ccad`
+   - Введён лимит `LIBRARY_MAX_PER_DOCUMENT = 3` на документ в первом проходе отбора (пока есть релевантные фрагменты других документов), с добором из оставшихся при нехватке до `top_k = 8`. Добавлен API-тест в `tests/api/test_library.py`.
+
+5. **Нестабильный тест `test_concurrent_remove_stored_file_is_idempotent_under_race` — сделано**
+   - Файл: `app/services/file_storage.py`
+   - Коммит: `3645a4f`
+   - Причина воспроизведена на 9-й итерации из 200: на Windows NTFS параллельный `unlink()` в микросекундном окне `STATUS_DELETE_PENDING` бросает `PermissionError: [WinError 5]` (который `missing_ok=True` не ловит).
+   - Исправлено: при `PermissionError` краткое ожидание исчезновения файла (до 25 мс), затем повторная попытка только если файл реально остался. Проверка: 200/200 итераций в стресс-тесте и 5/5 в `tests/security/test_audit.py`.
+
+## Результаты проверок (после последнего изменения кода)
+- **Бэкенд (`pytest -q`):** `332 passed` (включая 4 новых теста).
+- **Фронтенд (`npm test`):** `14 passed` файлов, `84 passed` тестов.
+- **Сборка фронтенда (`npm run build`):** OK (`vue-tsc` + `vite build`, `built in 2.96s`).
+- **Python compileall (`compileall -q app eval`):** OK.
+- **Eval replay (`eval/cassettes/baseline.jsonl`):** OK, `F1 reliable overall = 0.73` (временные `eval/runs/check.*` удалены).
+
+## Проблемы, упёршиеся в стоп-правило, и вопросы владельцу
+- Стоп-правило ни по одной задаче не срабатывало; спорных архитектурных вопросов не возникло.
+
+## Что делать дальше
+1. Просмотреть коммиты в `night/gemini-1` (`git log -p eval/case-extraction..HEAD`) и при необходимости влить в `eval/case-extraction` / `main`.
+2. Открыть UI в браузере и визуально проверить новые строки и бейджи в `ContractCheckPanel.vue` (живой браузер в этом прогоне не запускался).
+3. Когда будет выбрана новая LLM-модель, доработать промпт/JSON-схему/chunking в `case_facts.py` и замерить `record`-прогоном против `eval/REPORT.md` (цель — снизить `reliable but wrong` с ~0.30).
+4. Собрать 10–20 реальных обезличенных документов в `eval/golden/` для проверки качества на несинтетических данных.

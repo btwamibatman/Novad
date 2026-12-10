@@ -182,3 +182,45 @@ def test_adversarial_empty_and_ocr_noise_do_not_crash():
     assert codes("п. 1.2.15 @#$% №№ 00..11 ЖШС «» ||| ---") == []
 
 
+def test_table_header_with_year_number_is_skipped():
+    text = (
+        "АКТ\n"
+        "| Наименование | Сумма (2026) |\n"
+        "| --- | --- |\n"
+        "| Услуга А | 150 000 |\n"
+        "| Услуга Б | 250 000 |\n"
+        "| Итого | 400 000 |\n"
+    )
+    assert codes(text) == []
+
+
+def test_party_followed_by_ip_does_not_steal_identifier():
+    text = (
+        "ДОГОВОР № 20\n"
+        "ТОО «Астана-Строй», именуемое Поставщик, и ИП «Светлана» (ИИН 900101300007), Покупатель.\n"
+        "Реквизиты: ТОО «Астана-Строй», БИН 091140096036."
+    )
+    assert codes(text) == []
+
+
+def test_standalone_clause_number_at_line_start_is_ignored():
+    text = (
+        "ДОГОВОР № 21\n"
+        "12.03.25. Поставщик обязан уведомить Покупателя.\n"
+        "10.15.20. Оплата производится по счету."
+    )
+    assert codes(text) == []
+
+
+def test_amount_words_with_kk_comma_and_tiyn_abbreviation():
+    text = "ШАРТ № 22\nСомасы 1 250 000,50 (бір миллион екі жүз елу мың) теңге, 50 тиын және 500,25 (бес жүз) тг. 25 тн."
+    assert codes(text) == []
+
+
+def test_adversarial_large_kk_ocr_input_is_safe():
+    noisy_line = "12.03.25. ЖШС «Алтын» ИИК KZ123 в АО «Банк» | 100 | 200 |\n"
+    res = review_chunks([SimpleNamespace(chunk_index=0, page_number=1, text=noisy_line * 800)])
+    assert res["kind"] == "other"
+
+
+

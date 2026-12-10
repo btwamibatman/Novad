@@ -52,8 +52,12 @@ _RELATIVE_DURATION_RU = re.compile(
 _RELATIVE_DURATION_KK = re.compile(r"(?:күн\s+ішінде|жұмыс\s+күні|күнтізбелік\s+күн)\s*$", re.IGNORECASE)
 _BANK_CONTEXT = re.compile(r"(?:ИИК|IBAN|ЖСК|БИК|БСК|банк\w*|к/с|корр\.?\s*счет)\s*[^\n]{0,40}$|\bв\s+$", re.IGNORECASE)
 _PARTY_NAME = re.compile(
-    r'(?:(?:ТОО|АО|ЖШС|АҚ|ГКП|РГП|КГП|LLP|JSC)\s*[«"„]([^»"”\n]{2,60})[»"”]'
-    r'|[«"„]([^»"”\n]{2,60})[»"”]\s*(?:ЖШС|АҚ|ТОО|АО))'
+    r'(?:(?:ТОО|АО|ЖШС|АҚ|ГКП|РГП|КГП|ИП|ЖК|КХ|ШҚ|LLP|JSC)\s*[«"„]([^»"”\n]{2,60})[»"”]'
+    r'|[«"„]([^»"”\n]{2,60})[»"”]\s*(?:ЖШС|АҚ|ТОО|АО|ИП|ЖК|КХ|ШҚ))'
+)
+_OTHER_PARTY_CUE = re.compile(
+    r"(?:\b(?:ИП|ЖК|КХ|ШҚ)\s+[А-ЯЁӘІҢҒҮҰҚӨҺ]"
+    r"|(?:\n|^)\s*(?:Покупатель|Заказчик|Подрядчик|Исполнитель|Арендатор|Тапсырыс беруші|Сатып алушы|Мердігер|Орындаушы)\s*:)"
 )
 
 SECTIONS = {
@@ -111,7 +115,7 @@ def check_amount_words(text: str, page: int | None) -> list[Finding]:
             if frac > 0 and Decimal(int(digits)) == words[0].normalize():
                 cents = int((frac * 100).to_integral_value())
                 tail = text[match.end() : match.end() + 40]
-                if re.search(rf"(?:тенге|теңге|руб\w*)\s+0?{cents}\s*(?:тиын|тійін|коп)", tail, re.IGNORECASE):
+                if re.search(rf"(?:тенге|теңге|тг\.?|руб\w*)[,\s]+0?{cents}\s*(?:тиын|тійін|тн\.?|коп)", tail, re.IGNORECASE):
                     continue
             findings.append(Finding(
                 "amount_words_mismatch", "high", _context(text, match.start(), match.end()), page,
@@ -136,6 +140,9 @@ def check_dates(text: str, page: int | None) -> list[Finding]:
     findings = []
     for match in _NUMERIC_DATE.finditer(text):
         if _CLAUSE_PREFIX.search(text[max(0, match.start() - 20) : match.start()]):
+            continue
+        line_start = text.rfind("\n", 0, match.start()) + 1
+        if len(match.group(3)) == 2 and not text[line_start : match.start()].strip() and re.match(r"\.\s", text[match.end() : match.end() + 2]):
             continue
         day, month, year = (int(part) for part in match.groups())
         short_year = year < 100
@@ -261,9 +268,13 @@ def check_table_totals(text: str, page: int | None) -> list[Finding]:
 
     for block in blocks:
         rows: list[tuple[str, list[str]]] = []
+        has_header_sep = False
         for raw in block:
             cells = [c.strip() for c in raw.strip().strip("|").split("|")]
-            if not all(re.fullmatch(r"[-:\s]*", c) for c in cells):
+            if all(re.fullmatch(r"[-:\s]*", c) for c in cells):
+                if len(rows) == 1:
+                    has_header_sep = True
+            else:
                 rows.append((raw, cells))
         total_idx = next(
             (i for i, (_, cells) in enumerate(rows) if any(_TABLE_TOTAL_ROW.search(c) for c in cells[:-1])),
@@ -278,7 +289,7 @@ def check_table_totals(text: str, page: int | None) -> list[Finding]:
         if len(total_nums) != 1:
             continue
         data_rows = rows[:total_idx]
-        if not digit_numbers(data_rows[0][1][-1]):
+        if has_header_sep or not digit_numbers(data_rows[0][1][-1]):
             data_rows = data_rows[1:]
         if len(data_rows) < 2:
             continue
@@ -322,6 +333,9 @@ def check_party_identifier_conflict(ordered_chunks) -> list[Finding]:
             norm = re.sub(r"\s+", " ", raw_inner.strip().lower())
             limit = matches[idx + 1].start() if idx + 1 < len(matches) else len(chunk.text)
             window = chunk.text[match.end() : min(limit, match.end() + 150)]
+            cue_match = _OTHER_PARTY_CUE.search(window)
+            if cue_match:
+                window = window[: cue_match.start()]
             id_match = _IDENTIFIER.search(window)
             if not id_match:
                 continue

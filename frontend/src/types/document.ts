@@ -464,3 +464,17 @@ export interface CaseReview {
   case_id: number
   findings: CaseReviewFinding[]
 }
+
+export interface CaseDeadline {
+  case_id: number
+  case_name: string
+  document_id: number
+  document_name: string
+  key: 'due_date' | 'delivery_date'
+  label: string
+  date: string
+  status: 'overdue' | 'soon' | 'later'
+  days_remaining: number
+  page: number | null
+  quote: string
+}

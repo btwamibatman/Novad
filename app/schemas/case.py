@@ -146,3 +146,17 @@ class CaseReviewFinding(BaseModel):
 class CaseReview(BaseModel):
     case_id: int
     findings: list[CaseReviewFinding]
+
+
+class CaseDeadline(BaseModel):
+    case_id: int
+    case_name: str
+    document_id: int
+    document_name: str
+    key: Literal["due_date", "delivery_date"]
+    label: str
+    date: str
+    status: Literal["overdue", "soon", "later"]
+    days_remaining: int
+    page: int | None
+    quote: str

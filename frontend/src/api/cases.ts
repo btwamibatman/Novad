@@ -1,5 +1,5 @@
 import { requestJson } from './client'
-import type { CaseDetail, CaseReview, CaseSummary, LibraryAskResponse } from '@/types/document'
+import type { CaseDeadline, CaseDetail, CaseReview, CaseSummary, LibraryAskResponse } from '@/types/document'
 
 const json = { 'Content-Type': 'application/json' }
 
@@ -50,5 +50,9 @@ export const casesApi = {
 
   reportUrl(caseId: number, format: 'md' | 'html' = 'html'): string {
     return `/api/cases/${caseId}/report?format=${format}`
+  },
+
+  deadlines(): Promise<CaseDeadline[]> {
+    return requestJson('/api/cases/deadlines')
   },
 }

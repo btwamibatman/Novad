@@ -84,6 +84,12 @@
    - Экспорт включает стороны, сверку документов (задача 2), противоречия, таймлайн и цитаты со страницами; HTML экранирует все пользовательские данные через `html.escape(..., quote=True)`.
    - Тесты: проверка `<script>`-экранирования в тексте документа/названии дела/цитате, владение (404), пустой кейс, неверный формат (422) (`pytest`: 2 passed), Vitest + `npm run build` OK.
 
+4. **Календарь сроков `GET /api/cases/deadlines` — сделано**
+   - Файлы: `app/api/routes/cases.py` (маршрут зарегистрирован до `/{case_id}`, инжектируемый `get_today_date`), `app/services/documents/case_analysis.py` (`build_deadlines`), `app/schemas/case.py` (`CaseDeadline`), `tests/api/test_case_deadlines.py`, `frontend/src/api/cases.ts`, `frontend/src/types/document.ts`, `frontend/src/views/CasesView.vue`, `frontend/src/i18n/{en,ru}.json`, `frontend/src/__tests__/cases-review.spec.ts`
+   - Возвращает отсортированные надёжные `due_date`/`delivery_date` по всем делам пользователя со статусом `overdue` / `soon` (≤7 дней) / `later`.
+   - Тесты: инъекция даты, фильтрация ненадёжных и некорректных дат (самопроверка), изоляция пользователей (`other_client` → `[]`), Vitest (3 passed) + `npm run build` OK.
+
+
 
 
 

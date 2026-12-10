@@ -6,7 +6,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { casesApi } from '@/api/cases'
 import { useApiErrorHandler } from '@/composables/useApiErrorHandler'
 import { useDocumentsStore } from '@/stores/documents'
-import type { CaseDetail, CaseReview, CaseSummary, LibraryAskResponse } from '@/types/document'
+import type { CaseDeadline, CaseDetail, CaseReview, CaseSummary, LibraryAskResponse } from '@/types/document'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -15,6 +15,7 @@ const store = useDocumentsStore()
 const { handle } = useApiErrorHandler()
 
 const cases = ref<CaseSummary[]>([])
+const deadlines = ref<CaseDeadline[]>([])
 const detail = ref<CaseDetail | null>(null)
 const caseReview = ref<CaseReview | null>(null)
 const newName = ref('')
@@ -47,7 +48,12 @@ async function load(): Promise<void> {
   caseReview.value = null
   if (caseId.value === null) {
     detail.value = null
-    cases.value = (await guarded(() => casesApi.list())) ?? []
+    const [loadedCases, loadedDeadlines] = await Promise.all([
+      guarded(() => casesApi.list()),
+      guarded(() => casesApi.deadlines()),
+    ])
+    cases.value = loadedCases ?? []
+    deadlines.value = loadedDeadlines ?? []
     return
   }
   const [loadedDetail, loadedReview] = await Promise.all([
@@ -136,6 +142,18 @@ watch(caseId, () => void load())
           <li v-for="item in cases" :key="item.id">
             <RouterLink :to="`/cases/${item.id}`">{{ item.name }}</RouterLink>
             <span class="control-help">{{ t('cases.documents_count', { count: item.documents_count }) }}</span>
+          </li>
+        </ul>
+
+        <h3>{{ t('cases.deadlines_title') }}</h3>
+        <p v-if="!deadlines.length" class="control-help">{{ t('cases.deadlines_empty') }}</p>
+        <ul v-else class="case-list">
+          <li v-for="(d, idx) in deadlines" :key="`${d.case_id}-${d.document_id}-${idx}`">
+            <span :class="['deadline-badge', d.status]">{{ t(`cases.deadline_status.${d.status}`) }}</span>
+            <b>{{ d.date }}</b> · {{ d.label }} —
+            <RouterLink :to="`/cases/${d.case_id}`">{{ d.case_name }}</RouterLink>
+            ({{ d.document_name }})
+            <blockquote>«{{ d.quote }}»</blockquote>
           </li>
         </ul>
       </div>
@@ -284,6 +302,10 @@ watch(caseId, () => void load())
 .case-list { list-style: none; padding: 0; display: grid; gap: 8px; }
 .case-list li { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .contradiction { border-left: 4px solid #d1242f; padding: 4px 12px; background: rgba(209, 36, 47, 0.06); }
+.deadline-badge { padding: 2px 8px; border-radius: 12px; font-size: 0.85em; font-weight: 600; }
+.deadline-badge.overdue { background: rgba(209, 36, 47, 0.14); color: #cf222e; }
+.deadline-badge.soon { background: rgba(191, 135, 0, 0.16); color: #9a6700; }
+.deadline-badge.later { background: rgba(9, 105, 218, 0.12); color: #0969da; }
 blockquote { margin: 4px 0; padding-left: 12px; border-left: 3px solid var(--border, #d0d7de); }
 blockquote footer, small { opacity: 0.75; }
 .facts-table { width: 100%; border-collapse: collapse; }

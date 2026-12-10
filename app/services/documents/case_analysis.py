@@ -2,9 +2,10 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from datetime import date
 
 from app.schemas.case import (
-    DATE_KEYS, FACT_LABELS, CaseDocumentRef, CaseFactRead, CaseParty,
+    DATE_KEYS, FACT_LABELS, CaseDeadline, CaseDocumentRef, CaseFactRead, CaseParty,
     Contradiction, ContradictionValue, TimelineEntry,
 )
 from app.services.documents.identifiers import find_identifiers
@@ -72,3 +73,32 @@ def fact_read(fact, filenames: dict[int, str]) -> CaseFactRead:
         key=fact.key, label=FACT_LABELS.get(fact.key, fact.key), value=fact.value, unit=fact.unit,
         quote=fact.quote, page=fact.page, reliable=fact_reliable(fact),
     )
+
+
+def build_deadlines(rows: list[tuple], today: date) -> list[CaseDeadline]:
+    """Build sorted deadlines from `(CaseFact, case_name, document_name)` tuples."""
+    deadlines: list[CaseDeadline] = []
+    for fact, case_name, document_name in rows:
+        if fact.key not in {"due_date", "delivery_date"} or not fact_reliable(fact):
+            continue
+        try:
+            due = date.fromisoformat(fact.value)
+        except ValueError:
+            continue
+        days = (due - today).days
+        status = "overdue" if days < 0 else ("soon" if days <= 7 else "later")
+        deadlines.append(CaseDeadline(
+            case_id=fact.case_id,
+            case_name=case_name,
+            document_id=fact.document_id,
+            document_name=document_name,
+            key=fact.key,
+            label=FACT_LABELS.get(fact.key, fact.key),
+            date=due.isoformat(),
+            status=status,
+            days_remaining=days,
+            page=fact.page,
+            quote=fact.quote,
+        ))
+    deadlines.sort(key=lambda d: (d.date, d.case_id, d.document_id))
+    return deadlines

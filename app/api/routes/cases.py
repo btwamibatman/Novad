@@ -1,3 +1,4 @@
+from datetime import date
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
@@ -14,13 +15,13 @@ from app.models.document import Document
 from app.models.document_chunk import DocumentChunk
 from app.models.session import UserSession
 from app.schemas.case import (
-    CaseCreate, CaseDetail, CaseDocumentAdd, CaseDocumentRead, CaseReview, CaseSummary,
+    CaseCreate, CaseDeadline, CaseDetail, CaseDocumentAdd, CaseDocumentRead, CaseReview, CaseSummary,
 )
 from app.schemas.library import LibraryAskRequest, LibraryAskResponse
 from app.services.ai.case_facts import extract_document_facts
 from app.services.ai.provider import AIProviderError
 from app.services.documents.case_analysis import (
-    build_contradictions, build_parties, build_timeline, fact_read,
+    build_contradictions, build_deadlines, build_parties, build_timeline, fact_read,
 )
 from app.services.documents.case_report import (
     render_case_report_html, render_case_report_markdown,
@@ -109,6 +110,30 @@ def create_case(
     db.commit()
     db.refresh(case)
     return build_detail(db, case)
+
+
+def get_today_date() -> date:
+    return date.today()
+
+
+@router.get("/deadlines", response_model=list[CaseDeadline])
+def list_deadlines(
+    db: Session = Depends(get_db),
+    current_session: UserSession = Depends(get_current_session),
+    today: date = Depends(get_today_date),
+) -> list[CaseDeadline]:
+    rows = db.execute(
+        select(CaseFact, Case.name, Document.filename)
+        .join(Case, Case.id == CaseFact.case_id)
+        .join(Document, Document.id == CaseFact.document_id)
+        .where(
+            Case.user_id == current_session.user_id,
+            CaseFact.key.in_(["due_date", "delivery_date"]),
+            CaseFact.text_matched.is_(True),
+            CaseFact.value_checked.is_(True),
+        )
+    ).all()
+    return build_deadlines(rows, today)
 
 
 @router.get("/{case_id}", response_model=CaseDetail)

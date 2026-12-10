@@ -460,6 +460,40 @@ def test_adversarial_round10_empty_and_large_mixed_noise_no_crash():
     assert codes(noisy) == []
 
 
+def test_table_without_separator_and_year_in_header_skipped():
+    clean = (
+        "АКТ № 47\n"
+        "| Наименование товара | Сумма (2026) |\n"
+        "| Товар А | 400 000 |\n"
+        "| Товар Б | 600 000 |\n"
+        "| Итого | 1 000 000 |\n"
+    )
+    assert codes(clean) == []
+    bad = (
+        "АКТ № 47\n"
+        "| Наименование товара | Сумма (2026) |\n"
+        "| Товар А | 400 000 |\n"
+        "| Товар Б | 600 000 |\n"
+        "| Итого | 900 000 |\n"
+    )
+    assert [c for c, _ in codes(bad)] == ["table_total_mismatch"]
+
+
+def test_kk_penalty_molsherinen_aspaityn_recognized_as_cap():
+    clean = (
+        "АКТ № 48\n"
+        "0,1% мөлшерлемесімен, бірақ әрбір кешіктірілген күн үшін өсімпұл 10% мөлшерінен аспайтын."
+    )
+    assert codes(clean) == []
+
+
+def test_adversarial_round11_empty_and_large_table_noise_no_crash():
+    assert codes("") == []
+    noisy = "| Наименование | Сумма (2026) |\n| Товар | 100 |\n" * 300
+    assert codes(noisy) == []
+
+
+
 
 
 

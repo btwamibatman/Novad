@@ -41,6 +41,10 @@ _DEADLINE_CUE = re.compile(
     re.IGNORECASE,
 )
 _TABLE_TOTAL_ROW = re.compile(r"\b(?:итого|всего|барлығы|total)\b", re.IGNORECASE)
+_TABLE_HEADER_CELL = re.compile(
+    r"(?:наименование|услуга|товар|описание|этап|позиция|атауы|қызмет|тауар|сипаттама|item|description|№|п/п)",
+    re.IGNORECASE,
+)
 _TABLE_SUBTOTAL_OR_VAT = re.compile(
     r"(?:в\s+т\.?\s*ч\.?|в\s+том\s+числе|соның\s+ішінде|\bндс\b|\bққс\b|\bитого\b|\bвсего\b|\bбарлығы\b|\btotal\b"
     r"|скидк\w*|жеңілдік\w*|discount|аванс\w*|предоплат\w*)",
@@ -63,7 +67,10 @@ _CAP_PERCENT_BEFORE = re.compile(
     r"|не\s+превышающ\w*|ограничивается|максимум|в\s+пределах)\s*$",
     re.IGNORECASE,
 )
-_CAP_PERCENT_AFTER = re.compile(r"^\s*(?:-[дн]ан|-[дн]ен)?\s*(?:аспайтын|аспайды|аспауы|артық\s+емес|көп\s+емес)", re.IGNORECASE)
+_CAP_PERCENT_AFTER = re.compile(
+    r"^\s*(?:-[дн]ан|-[дн]ен)?\s*(?:мөлшерінен\s+)?(?:аспайтын|аспайды|аспауы|артық\s+емес|көп\s+емес)",
+    re.IGNORECASE,
+)
 _RELATIVE_DURATION_RU = re.compile(
     r"^(?:не\s+позднее|в\s+срок\s+до|.{0,30}?\bдо)\s+"
     r"(?:\d{1,3}\s*(?:\([^)]+\)\s*)?(?:календарн\w*|рабоч\w*|банковск\w*)?\s*(?:дн\w*|дней|день|недел\w*|месяц\w*|лет|год\w*))",
@@ -346,7 +353,14 @@ def check_table_totals(text: str, page: int | None) -> list[Finding]:
         if len(total_nums) != 1:
             continue
         data_rows = rows[:total_idx]
-        if has_header_sep or not digit_numbers(data_rows[0][1][-1]):
+        if (
+            has_header_sep
+            or not digit_numbers(data_rows[0][1][-1])
+            or (
+                any(_TABLE_HEADER_CELL.search(c) for c in data_rows[0][1][:-1])
+                and re.search(r"[a-zа-яёәіңғүұқөһ]", data_rows[0][1][-1], re.IGNORECASE)
+            )
+        ):
             data_rows = data_rows[1:]
         if len(data_rows) < 2:
             continue

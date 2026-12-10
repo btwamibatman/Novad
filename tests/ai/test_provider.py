@@ -47,7 +47,8 @@ def test_gemini_provider_uses_current_sdk_for_multimodal_request(monkeypatch):
     assert result.text == "Visual review"
     assert captured["model"] == provider._model
     assert captured["config"].http_options.timeout == 12000
-    assert captured["config"].thinking_config.thinking_budget == 0
+    assert captured["config"].thinking_config.thinking_level == "LOW"
+    assert captured["config"].thinking_config.thinking_budget is None
     assert captured["contents"][1].inline_data.mime_type == "image/png"
 
 
@@ -166,3 +167,18 @@ def test_gemini_provider_rejects_oversized_pdf_before_upload(monkeypatch, tmp_pa
 
     assert captured.value.code == "pdf_too_large"
     assert captured.value.retryable is False
+
+
+def test_gemini_2_models_keep_thinking_budget(monkeypatch):
+    monkeypatch.setattr(ai_provider.settings, "gemini_api_key", "test-key")
+    monkeypatch.setattr(ai_provider.settings, "gemini_model", "gemini-2.5-flash")
+    config = GeminiProvider()._thinking_config()
+    assert config.thinking_budget == 0
+    assert config.thinking_level is None
+
+
+def test_gemini_3_thinking_level_follows_settings(monkeypatch):
+    monkeypatch.setattr(ai_provider.settings, "gemini_api_key", "test-key")
+    monkeypatch.setattr(ai_provider.settings, "gemini_model", "gemini-3.8-flash")
+    monkeypatch.setattr(ai_provider.settings, "gemini_thinking_level", "high")
+    assert GeminiProvider()._thinking_config().thinking_level == "HIGH"

@@ -1,9 +1,11 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
 import DocumentsView from '@/views/DocumentsView.vue'
-import CasesView from '@/views/CasesView.vue'
-import LibraryView from '@/views/LibraryView.vue'
-import ToolsView from '@/views/ToolsView.vue'
+
+// Documents is the landing page and stays in the main bundle; the other screens load on first visit.
+const CasesView = () => import('@/views/CasesView.vue')
+const LibraryView = () => import('@/views/LibraryView.vue')
+const ToolsView = () => import('@/views/ToolsView.vue')
 
 export const router = createRouter({
   history: createWebHistory(),

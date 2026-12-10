@@ -29,6 +29,7 @@ PARAGRAPH = (
 )
 FONT_CANDIDATES = [
     "C:/Windows/Fonts/arial.ttf",
+    "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",  # Docker image
     "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
     "/usr/share/fonts/dejavu/DejaVuSans.ttf",
 ]

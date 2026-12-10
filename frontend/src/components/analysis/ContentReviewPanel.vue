@@ -1,14 +1,16 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, defineAsyncComponent, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 
-import MarkdownContent from '@/components/common/MarkdownContent.vue'
 import { useApiErrorHandler } from '@/composables/useApiErrorHandler'
 import { useToasts } from '@/composables/useToasts'
 import { useExternalTextConsent } from '@/composables/useExternalTextConsent'
 import { useDocumentsStore } from '@/stores/documents'
 import type { ContentReviewMode } from '@/types/document'
+
+// marked + DOMPurify (~60 kB) load only when a review is actually shown.
+const MarkdownContent = defineAsyncComponent(() => import('@/components/common/MarkdownContent.vue'))
 
 const { t } = useI18n()
 const documentsStore = useDocumentsStore()

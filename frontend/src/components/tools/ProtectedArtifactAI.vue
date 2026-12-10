@@ -13,6 +13,8 @@ import type {
   ToolJobRead,
 } from '@/types/document'
 import { formatBytes } from '@/utils/format'
+import StatusBadge from '@/components/common/StatusBadge.vue'
+import { aiJobStatusTone, artifactStatusTone } from '@/utils/status'
 
 const props = withDefaults(defineProps<{
   artifact: DocumentArtifactRead
@@ -158,12 +160,6 @@ function hasElapsedRemoteExpiry(): boolean {
     const expiresAt = new Date(job.provider_file_expires_at).getTime()
     return Number.isFinite(expiresAt) && expiresAt <= now
   })
-}
-
-function badgeClass(status: DocumentArtifactRead['status'] | AIAnalysisJobRead['status']): string {
-  if (status === 'ready_for_ai' || status === 'completed') return 'processed'
-  if (status === 'failed' || status === 'cancelled' || status === 'needs_review') return 'failed'
-  return 'neutral'
 }
 
 async function loadJobs(): Promise<void> {
@@ -332,9 +328,9 @@ onBeforeUnmount(() => {
         <span class="eyebrow">{{ t('tools.protected_ai.protected_file') }}</span>
         <h3 id="protected-copy-title" class="panel-title">{{ artifact.filename }}</h3>
       </div>
-      <span class="badge" :class="badgeClass(artifact.status)">
+      <StatusBadge :tone="artifactStatusTone(artifact.status)">
         {{ artifactStatusLabel(artifact.status) }}
-      </span>
+      </StatusBadge>
     </div>
 
     <div class="panel-body protected-body">
@@ -465,7 +461,7 @@ onBeforeUnmount(() => {
                 {{ t('tools.protected_ai.analysis.remote_file', { status: cleanupStatusLabel(selectedJob.remote_cleanup_status) }) }}<template v-if="selectedJob.provider_file_expires_at"> · {{ t('tools.protected_ai.analysis.expires_at', { date: formatExpiry(selectedJob.provider_file_expires_at) }) }}</template>
               </small>
             </div>
-            <span class="badge" :class="badgeClass(selectedJob.status)">{{ jobStatusLabel(selectedJob.status) }}</span>
+            <StatusBadge :tone="aiJobStatusTone(selectedJob.status)">{{ jobStatusLabel(selectedJob.status) }}</StatusBadge>
           </div>
 
           <div v-if="['pending', 'running', 'retry_scheduled'].includes(selectedJob.status)" class="analysis-progress">

@@ -31,7 +31,7 @@ _PERCENT = re.compile(r"(\d+(?:[.,]\d+)?)\s*(?:%|процент\w*|пайыз\w*
 _CAP = re.compile(
     r"не более|не\s+свыше|не\s+выше|не может превышать|не\s+долж(?:на|ен|но|ны)\s+превышать"
     r"|не\s+превыша\w*|ограничивается|максимум|в\s+пределах"
-    r"|аспайтын|аспайды|аспауы|артық емес|көп\s+емес|шектеледі",
+    r"|аспайтын|аспайды|аспауы|аспауға|артық емес|көп\s+емес|шектеледі",
     re.IGNORECASE,
 )
 _DEADLINE_CUE = re.compile(
@@ -68,7 +68,7 @@ _CAP_PERCENT_BEFORE = re.compile(
     re.IGNORECASE,
 )
 _CAP_PERCENT_AFTER = re.compile(
-    r"^\s*(?:-[дн]ан|-[дн]ен)?\s*(?:мөлшерінен\s+)?(?:аспайтын|аспайды|аспауы|артық\s+емес|көп\s+емес)",
+    r"^\s*(?:-[дн]ан|-[дн]ен)?\s*(?:мөлшерінен\s+)?(?:аспайтын|аспайды|аспауы|аспауға|артық\s+емес|көп\s+емес)",
     re.IGNORECASE,
 )
 _RELATIVE_DURATION_RU = re.compile(
@@ -229,7 +229,11 @@ def check_dates(text: str, page: int | None) -> list[Finding]:
 def check_vat(text: str, page: int | None) -> list[Finding]:
     findings = []
     for match in _VAT.finditer(text):
-        if re.match(r"\s*(?:%|пайыз\w*|процент\w*|г\.|года\b|ж\.|жыл\w*\b)", text[match.end() : match.end() + 15], re.IGNORECASE):
+        if re.match(
+            r"\s*(?:%|пайыз\w*|процент\w*|(?:\s*[-–—]\s*\d{4})?\s*(?:гг?\.|года?\b|жж?\.|жыл\w*\b))",
+            text[match.end() : match.end() + 20],
+            re.IGNORECASE,
+        ):
             continue
         vat = _amount(match.group(1))
         if vat is None or vat < 100:

@@ -590,6 +590,44 @@ def test_adversarial_round13_empty_and_large_kk_ocr_noise_no_crash():
     assert codes(noisy) == []
 
 
+def test_vat_year_range_not_flagged_as_vat_mismatch():
+    clean = (
+        "АКТ № 58\n"
+        "Общая сумма составляет 1 120 000 тенге.\n"
+        "Применяется ставка, действовавшая в период НДС 2025-2026 гг.: 120 000 тенге."
+    )
+    assert codes(clean) == []
+    bad = "АКТ № 58\nОбщая сумма составляет 1 120 000 тенге.\nНДС 50 000 тенге."
+    assert [c for c, _ in codes(bad)] == ["vat_mismatch"]
+
+
+def test_kk_penalty_cap_aspauga_tiis_not_flagged_as_uncapped():
+    clean = (
+        "Шарт № 59, Астана қ., 12.03.2026 ж.\n"
+        "1. Құны: 500 000 (бес жүз мың) теңге.\n"
+        "2. Төлем мерзімі өткен әрбір күн үшін 0,1% өсімпұл, бірақ шарт сомасының 10%-дан аспауға тиіс.\n"
+        "3. Даулар, форс-мажор, қолданылу мерзімі, деректемелер."
+    )
+    assert codes(clean) == []
+    bad = (
+        "Шарт № 59, Астана қ., 12.03.2026 ж.\n"
+        "1. Құны: 500 000 (бес жүз мың) теңге.\n"
+        "2. Төлем мерзімі өткен әрбір күн үшін 0,1% өсімпұл төленеді.\n"
+        "3. Даулар, форс-мажор, қолданылу мерзімі, деректемелер."
+    )
+    assert [c for c, _ in codes(bad)] == ["uncapped_penalty"]
+
+
+def test_adversarial_round14_empty_and_large_mixed_noise_no_crash():
+    assert codes("") == []
+    noisy = (
+        "НДС 2025-2026 гг.: 120 000 тенге; "
+        "әрбір күн үшін 0,1% өсімпұл, 10%-дан аспауға тиіс.\n"
+    ) * 350
+    assert codes(noisy) == []
+
+
+
 
 
 

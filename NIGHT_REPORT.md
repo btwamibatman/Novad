@@ -63,10 +63,10 @@
 # Ночь 2 (Novad)
 
 - **Старт:** 2026-12-10 05:25:45 +05:00
-- **Конец:** 2026-12-10 05:58:01 +05:00
+- **Конец:** 2026-12-10 06:02:51 +05:00
 - **Дедлайн:** 08:55
 - **Ветка:** `night/gemini-2` (от `night/gemini-1`)
-- **Число коммитов:** 21 (7 по задачам очереди + 7 кругов укрепления + отчёты)
+- **Число коммитов:** 23 (7 по задачам очереди + 8 кругов укрепления + отчёты)
   - `c8bede4` `feat(eval): add deterministic contract review golden set and evaluation harness`
   - `8ed594a` `feat(cases): add deterministic cross-document case review endpoint and UI`
   - `aeea25e` `feat(cases): add HTML and Markdown case report export with XSS escaping`
@@ -87,8 +87,10 @@
   - `b7a3acc` `fix(review): exclude technical standards, past rendered-service deadlines, and seller/lessor party cues`
   - `773b685` `docs: update NIGHT_REPORT for night/gemini-2 hardening round 6`
   - `8daae0a` `fix(review): exclude chained clause numbers, versions, ne dolzhna prevyshat caps, and consignee cues`
+  - `97d13e2` `docs: update NIGHT_REPORT for night/gemini-2 hardening round 7`
+  - `395d22a` `fix(review): handle currency inside parens with tiyn, nospace/range clauses, percent table cols, and director IIN`
 - **Исходные тесты:** бэкенд 332, фронтенд 84.
-- **Итоговые тесты:** бэкенд 368, фронтенд 90.
+- **Итоговые тесты:** бэкенд 373, фронтенд 90.
 
 ## Задачи (Ночь 2)
 
@@ -180,12 +182,20 @@
     - Исправлены 3 ложных срабатывания в `contract_review.py`: добавлены `_CHAINED_CLAUSE_PREFIX` и префиксы версий/приложений/таблиц в `_CLAUSE_KEYWORDS` (`check_dates`); добавлено `не долж(на|ен|но|ны) превышать` в `_CAP` и `_CAP_PERCENT_BEFORE` (`check_penalties`); расширен `_OTHER_PARTY_CUE` ролями грузополучателя/плательщика/гаранта (`Грузоотправитель`, `Грузополучатель`, `Плательщик`, `Гарант`, `Поручитель`, `Получатель`, `Алушы`, `Жіберуші`, `Төлеуші`) в `check_party_identifier_conflict`.
     - Добавлены 4 unit-теста в `tests/documents/test_contract_review.py` (включая проверку сохранения срабатывания на реальном списке дат `01.02.25, 15.03.25` и самопроверку на пустой ввод и большой OCR-шум).
 
+15. **Укрепление (круг 8) — сделано**
+    - Коммит: `395d22a`
+    - Файлы: `app/services/documents/contract_review.py`, `eval/review_golden/clean_{35..38}*`, `tests/documents/test_contract_review.py`
+    - Добавлены 4 сложных документа-ловушки (`clean_35`–`clean_38`: валюта внутри скобок с тиынами после скобок `1 250 000,50 (один миллион двести пятьдесят тысяч тенге) 50 тиын` / `теңге ... 75 тиын`; цепочки пунктов без пробела и с дефисом/тире `пп.3.1.12, 3.1.15`, `пп. 3.1.18 - 3.1.35`, `п. 2.1.14–2.1.25`; таблица с процентным последним столбцом `12%`; ИИН директора `Директор: ... ИИН ...` в реквизитах юрлица перед его БИН).
+    - До/после на 60 документах `eval.review_eval`: до правок `TP=22, FP=8, FN=0` (`Prec=0.733, Rec=1.000, F1=0.846`); после правок `TP=22, FP=0, FN=0` (`Prec=1.000, Rec=1.000, F1=1.000`).
+    - Исправлены 4 ложных срабатывания в `contract_review.py`: учёт валюты в конце скобок перед `тиын`/`тійін`/`тн.`/`коп` в `check_amount_words`; допуск `\s*` и разделителей `[-–—]` в `_CHAINED_CLAUSE_PREFIX` (`check_dates`); пропуск ячеек с `%` в `check_table_totals`; добавление подпиcантов (`Директор`, `Генеральный директор`, `Руководитель`, `Представитель`, `Подписант`, `Басшы`, `Басшысы`, `Директоры`, `Өкіл`, `Өкілі`) в `_OTHER_PARTY_CUE` (`check_party_identifier_conflict`).
+    - Добавлены 5 unit-тестов в `tests/documents/test_contract_review.py` (включая проверку сохранения срабатываний и самопроверку на пустой ввод и большой OCR-шум).
+
 ## Результаты проверок (Ночь 2, после последнего изменения кода)
-- **Бэкенд (`pytest -q`):** `368 passed` (было 332 → стало 368).
+- **Бэкенд (`pytest -q`):** `373 passed` (было 332 → стало 373).
 - **Фронтенд (`npm test`):** `17 passed` файлов, `90 passed` тестов (было 84 → стало 90).
-- **Сборка фронтенда (`npm run build`):** OK (`vue-tsc` + `vite build`, `built in 583ms`).
+- **Сборка фронтенда (`npm run build`):** OK (`vue-tsc` + `vite build`, `built in 534ms`).
 - **Python compileall (`compileall -q app eval`):** OK.
-- **Eval `review_eval` (56 документов):** `TP=22, FP=0, FN=0`, `Precision=1.000, Recall=1.000, F1=1.000`.
+- **Eval `review_eval` (60 документов):** `TP=22, FP=0, FN=0`, `Precision=1.000, Recall=1.000, F1=1.000`.
 - **Eval replay (`eval/cassettes/baseline.jsonl`):** OK, `F1 reliable overall = 0.73` (временные `eval/runs/check.*` удалены).
 
 ## Проблемы, упёршиеся в стоп-правило, и вопросы владельцу

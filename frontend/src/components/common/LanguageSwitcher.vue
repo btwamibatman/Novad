@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 
-import { supportedLocales, type AppLocale } from '@/i18n'
+import { localeLabels, supportedLocales, type AppLocale } from '@/i18n'
 import { usePreferences } from '@/composables/usePreferences'
 
 defineProps<{
@@ -32,11 +32,11 @@ function selectLocale(nextLocale: AppLocale): void {
       :class="{ active: locale === option }"
       type="button"
       :lang="option"
-      :title="option === 'en' ? 'English' : 'Русский'"
+      :title="localeLabels[option].full"
       :aria-pressed="locale === option"
       @click="selectLocale(option)"
     >
-      {{ option === 'en' ? 'ENG' : 'RUS' }}
+      {{ localeLabels[option].short }}
     </button>
   </div>
 </template>

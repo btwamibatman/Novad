@@ -31,3 +31,4 @@ documents.db
 
 # Novad backups contain client documents
 /backups/
+*.migrate.lock

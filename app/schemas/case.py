@@ -122,3 +122,27 @@ class CaseDetail(BaseModel):
     facts: list[CaseFactRead]
     timeline: list[TimelineEntry]
     contradictions: list[Contradiction]
+
+
+class CaseReviewFinding(BaseModel):
+    code: Literal[
+        "invoice_exceeds_contract",
+        "unknown_party_in_secondary",
+        "contract_number_mismatch",
+        "contract_date_mismatch",
+    ]
+    severity: Literal["high", "medium", "low"]
+    primary_document_id: int
+    primary_document_name: str
+    primary_page: int | None
+    primary_quote: str
+    secondary_document_id: int
+    secondary_document_name: str
+    secondary_page: int | None
+    secondary_quote: str
+    params: dict[str, str]
+
+
+class CaseReview(BaseModel):
+    case_id: int
+    findings: list[CaseReviewFinding]

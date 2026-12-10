@@ -1,5 +1,5 @@
 import { requestJson } from './client'
-import type { CaseDetail, CaseSummary, LibraryAskResponse } from '@/types/document'
+import type { CaseDetail, CaseReview, CaseSummary, LibraryAskResponse } from '@/types/document'
 
 const json = { 'Content-Type': 'application/json' }
 
@@ -42,5 +42,9 @@ export const casesApi = {
       headers: json,
       body: JSON.stringify({ question, history: [], pseudonymize }),
     })
+  },
+
+  review(caseId: number): Promise<CaseReview> {
+    return requestJson(`/api/cases/${caseId}/review`)
   },
 }

@@ -12,7 +12,7 @@ from app.models.document import Document
 from app.models.document_chunk import DocumentChunk
 from app.models.session import UserSession
 from app.schemas.case import (
-    CaseCreate, CaseDetail, CaseDocumentAdd, CaseDocumentRead, CaseSummary,
+    CaseCreate, CaseDetail, CaseDocumentAdd, CaseDocumentRead, CaseReview, CaseSummary,
 )
 from app.schemas.library import LibraryAskRequest, LibraryAskResponse
 from app.services.ai.case_facts import extract_document_facts
@@ -20,6 +20,7 @@ from app.services.ai.provider import AIProviderError
 from app.services.documents.case_analysis import (
     build_contradictions, build_parties, build_timeline, fact_read,
 )
+from app.services.documents.case_review import review_case_documents
 from app.services.rate_limit import enforce_rate_limit
 
 router = APIRouter()
@@ -40,13 +41,10 @@ def _case_document_ids(db: Session, case_id: int) -> list[int]:
     ).all())
 
 
-def build_detail(db: Session, case: Case) -> CaseDetail:
-    ids = _case_document_ids(db, case.id)
+def _load_case_chunks(db: Session, case_id: int) -> tuple[list[int], list, dict[int, str], dict[int, list]]:
+    ids = _case_document_ids(db, case_id)
     rows = db.execute(select(Document.id, Document.filename, Document.status).where(Document.id.in_(ids))).all() if ids else []
     filenames = {row.id: row.filename for row in rows}
-    facts = list(db.scalars(
-        select(CaseFact).where(CaseFact.case_id == case.id).order_by(CaseFact.document_id, CaseFact.id)
-    ).all())
     chunks_by_document: dict[int, list] = {doc_id: [] for doc_id in ids}
     if ids:
         for chunk in db.scalars(
@@ -54,6 +52,14 @@ def build_detail(db: Session, case: Case) -> CaseDetail:
             .order_by(DocumentChunk.document_id, DocumentChunk.chunk_index)
         ).all():
             chunks_by_document[chunk.document_id].append(chunk)
+    return ids, rows, filenames, chunks_by_document
+
+
+def build_detail(db: Session, case: Case) -> CaseDetail:
+    ids, rows, filenames, chunks_by_document = _load_case_chunks(db, case.id)
+    facts = list(db.scalars(
+        select(CaseFact).where(CaseFact.case_id == case.id).order_by(CaseFact.document_id, CaseFact.id)
+    ).all())
     extracted = {fact.document_id for fact in facts}
     order = {doc_id: index for index, doc_id in enumerate(ids)}
     return CaseDetail(
@@ -185,6 +191,17 @@ async def extract_case_document(
         ))
     db.commit()
     return build_detail(db, case)
+
+
+@router.get("/{case_id}/review", response_model=CaseReview)
+def review_case(
+    case_id: int,
+    db: Session = Depends(get_db),
+    current_session: UserSession = Depends(get_current_session),
+) -> CaseReview:
+    case = get_case_or_404(db, case_id, current_session.user_id)
+    _, _, filenames, chunks_by_document = _load_case_chunks(db, case.id)
+    return CaseReview(case_id=case.id, findings=review_case_documents(chunks_by_document, filenames))
 
 
 @router.post("/{case_id}/ask", response_model=LibraryAskResponse)

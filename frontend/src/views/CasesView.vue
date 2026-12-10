@@ -6,7 +6,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { casesApi } from '@/api/cases'
 import { useApiErrorHandler } from '@/composables/useApiErrorHandler'
 import { useDocumentsStore } from '@/stores/documents'
-import type { CaseDetail, CaseSummary, LibraryAskResponse } from '@/types/document'
+import type { CaseDetail, CaseReview, CaseSummary, LibraryAskResponse } from '@/types/document'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -16,6 +16,7 @@ const { handle } = useApiErrorHandler()
 
 const cases = ref<CaseSummary[]>([])
 const detail = ref<CaseDetail | null>(null)
+const caseReview = ref<CaseReview | null>(null)
 const newName = ref('')
 const selectedDocument = ref<number | null>(null)
 const progress = ref<{ current: number; total: number } | null>(null)
@@ -42,12 +43,18 @@ async function guarded<T>(action: () => Promise<T>): Promise<T | null> {
 
 async function load(): Promise<void> {
   answer.value = null
+  caseReview.value = null
   if (caseId.value === null) {
     detail.value = null
     cases.value = (await guarded(() => casesApi.list())) ?? []
     return
   }
-  detail.value = await guarded(() => casesApi.get(caseId.value as number))
+  const [loadedDetail, loadedReview] = await Promise.all([
+    guarded(() => casesApi.get(caseId.value as number)),
+    guarded(() => casesApi.review(caseId.value as number)),
+  ])
+  detail.value = loadedDetail
+  caseReview.value = loadedReview
 }
 
 async function create(): Promise<void> {
@@ -68,14 +75,20 @@ async function removeCase(): Promise<void> {
 async function addDocument(): Promise<void> {
   if (caseId.value === null || selectedDocument.value === null) return
   const updated = await guarded(() => casesApi.addDocument(caseId.value as number, selectedDocument.value as number))
-  if (updated) detail.value = updated
+  if (updated) {
+    detail.value = updated
+    caseReview.value = await guarded(() => casesApi.review(caseId.value as number))
+  }
   selectedDocument.value = null
 }
 
 async function removeDocument(documentId: number): Promise<void> {
   if (caseId.value === null) return
   const updated = await guarded(() => casesApi.removeDocument(caseId.value as number, documentId))
-  if (updated) detail.value = updated
+  if (updated) {
+    detail.value = updated
+    caseReview.value = await guarded(() => casesApi.review(caseId.value as number))
+  }
 }
 
 // One request per document keeps every call short, so a slow local model cannot time one out.
@@ -159,6 +172,26 @@ watch(caseId, () => void load())
 
       <section class="panel">
         <div class="panel-body" aria-live="polite">
+          <h3>{{ t('cases.review_title') }}</h3>
+          <p v-if="caseReview && !caseReview.findings.length" class="control-help">{{ t('cases.review_none') }}</p>
+          <article
+            v-for="(item, index) in caseReview?.findings ?? []"
+            :key="`${item.code}-${index}`"
+            class="contradiction"
+          >
+            <strong>{{ t(`contract_check.severity.${item.severity}`) }}: {{ t(`cases.review_code.${item.code}`, item.params) }}</strong>
+            <ul>
+              <li>
+                <b>{{ item.primary_document_name }}</b><template v-if="item.primary_page">, {{ t('cases.page', { page: item.primary_page }) }}</template>
+                <blockquote>«{{ item.primary_quote }}»</blockquote>
+              </li>
+              <li>
+                <b>{{ item.secondary_document_name }}</b><template v-if="item.secondary_page">, {{ t('cases.page', { page: item.secondary_page }) }}</template>
+                <blockquote>«{{ item.secondary_quote }}»</blockquote>
+              </li>
+            </ul>
+          </article>
+
           <h3>{{ t('cases.contradictions') }}</h3>
           <p v-if="!detail.contradictions.length" class="control-help">{{ t('cases.no_contradictions') }}</p>
           <article v-for="item in detail.contradictions" :key="item.key" class="contradiction">

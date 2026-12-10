@@ -17,7 +17,7 @@ from app.services.documents.identifiers import classify
 SEVERITY_ORDER = {"high": 0, "medium": 1, "low": 2}
 CONTRACT_TITLE = re.compile(r"договор|соглашени|контракт|шарт|келісім|contract|agreement", re.IGNORECASE)
 ADDENDUM_TITLE = re.compile(r"дополнительное соглашение|допсоглашение|қосымша келісім|addendum|amendment", re.IGNORECASE)
-NOT_A_CONTRACT = re.compile(r"\b(?:акт|сч[её]т|счет-фактура|накладная|шот|актісі|invoice)\b", re.IGNORECASE)
+NOT_A_CONTRACT = re.compile(r"\b(?:акт|сч[её]т|счет-фактура|накладная|шот\w*|актісі|invoice)\b", re.IGNORECASE)
 
 _AMOUNT = r"\d{1,3}(?:[  ]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?"
 _DIGITS_WITH_WORDS = re.compile(rf"(?<![\d.,])({_AMOUNT})\s*%?\s*\(([^()\d]{{3,160}})\)")

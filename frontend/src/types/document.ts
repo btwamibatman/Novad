@@ -441,3 +441,26 @@ export interface ContractReview {
   findings: ReviewFinding[]
   checks: string[]
 }
+
+export interface CaseReviewFinding {
+  code:
+    | 'invoice_exceeds_contract'
+    | 'unknown_party_in_secondary'
+    | 'contract_number_mismatch'
+    | 'contract_date_mismatch'
+  severity: ReviewSeverity
+  primary_document_id: number
+  primary_document_name: string
+  primary_page: number | null
+  primary_quote: string
+  secondary_document_id: number
+  secondary_document_name: string
+  secondary_page: number | null
+  secondary_quote: string
+  params: Record<string, string>
+}
+
+export interface CaseReview {
+  case_id: number
+  findings: CaseReviewFinding[]
+}

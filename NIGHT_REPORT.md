@@ -74,4 +74,10 @@
    - Результат: `python -m eval.review_eval` → `Precision = 1.000`, `Recall = 1.000`, `F1 = 1.000` по всем 11 кодам (`TP=22, FP=0, FN=0`).
    - Самопроверка: тест на пустой ввод, OCR-мусор и большой ввод (~70 КБ) проходит без падений.
 
+2. **Проверка дела целиком `GET /api/cases/{id}/review` — сделано**
+   - Файлы: `app/services/documents/case_review.py`, `app/api/routes/cases.py`, `app/schemas/case.py`, `app/services/documents/contract_review.py` (уточнён паттерн `шот\w*` для казахского языка), `tests/api/test_case_review.py`, `frontend/src/api/cases.ts`, `frontend/src/types/document.ts`, `frontend/src/views/CasesView.vue`, `frontend/src/i18n/{en,ru}.json`, `frontend/src/__tests__/cases-review.spec.ts`
+   - Реализованы 4 детерминированные сверки (без ИИ): `invoice_exceeds_contract`, `unknown_party_in_secondary`, `contract_number_mismatch`, `contract_date_mismatch`, каждая с цитатами и именами обоих документов.
+   - Тесты: проверка владения (чужой пользователь → 404), чистый/пустой кейс, самопроверка на kk-тексте и OCR-мусоре (`pytest`: 13 passed), Vitest (`cases-review.spec.ts`: 2 passed) + `npm run build` OK.
+
+
 

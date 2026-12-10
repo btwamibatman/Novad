@@ -89,6 +89,12 @@
    - Возвращает отсортированные надёжные `due_date`/`delivery_date` по всем делам пользователя со статусом `overdue` / `soon` (≤7 дней) / `later`.
    - Тесты: инъекция даты, фильтрация ненадёжных и некорректных дат (самопроверка), изоляция пользователей (`other_client` → `[]`), Vitest (3 passed) + `npm run build` OK.
 
+5. **История чата в UI (`LibraryView.vue`, `CasesView.vue`) — сделано**
+   - Файлы: `frontend/src/api/cases.ts`, `frontend/src/views/LibraryView.vue`, `frontend/src/views/CasesView.vue`, `frontend/src/__tests__/chat-history.spec.ts`
+   - Передача последних 10 сообщений (`slice(-10)`, в пределах лимита бэкенда `max_length=12`) в `POST /api/library/ask` и `POST /api/cases/{id}/ask`, со сбросом истории при переключении дела.
+   - Тесты: Vitest (`chat-history.spec.ts`: 2 passed, `library-api.spec.ts`: 4 passed) + `npm run build` OK.
+
+
 
 
 

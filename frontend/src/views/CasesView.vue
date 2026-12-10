@@ -6,7 +6,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { casesApi } from '@/api/cases'
 import { useApiErrorHandler } from '@/composables/useApiErrorHandler'
 import { useDocumentsStore } from '@/stores/documents'
-import type { CaseDeadline, CaseDetail, CaseReview, CaseSummary, LibraryAskResponse } from '@/types/document'
+import type { AIChatMessageLike, CaseDeadline, CaseDetail, CaseReview, CaseSummary, LibraryAskResponse } from '@/types/document'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -25,6 +25,7 @@ const question = ref('')
 const pseudonymize = ref(false)
 const asking = ref(false)
 const answer = ref<LibraryAskResponse | null>(null)
+const chatHistory = ref<AIChatMessageLike[]>([])
 const reportFormat = ref<'html' | 'md'>('html')
 
 const caseId = computed(() => (route.params.id ? Number(route.params.id) : null))
@@ -45,6 +46,7 @@ async function guarded<T>(action: () => Promise<T>): Promise<T | null> {
 
 async function load(): Promise<void> {
   answer.value = null
+  chatHistory.value = []
   caseReview.value = null
   if (caseId.value === null) {
     detail.value = null
@@ -113,8 +115,20 @@ async function analyze(): Promise<void> {
 
 async function ask(): Promise<void> {
   if (caseId.value === null || !question.value.trim()) return
+  const trimmed = question.value.trim()
   asking.value = true
-  answer.value = await guarded(() => casesApi.ask(caseId.value as number, question.value.trim(), pseudonymize.value))
+  const res = await guarded(() =>
+    casesApi.ask(caseId.value as number, trimmed, pseudonymize.value, chatHistory.value.slice(-10)),
+  )
+  answer.value = res
+  if (res) {
+    const reply = res.answer || res.conclusions?.map((c) => c.observation).join(' ') || ''
+    chatHistory.value = [
+      ...chatHistory.value,
+      { role: 'user' as const, content: trimmed },
+      { role: 'assistant' as const, content: reply },
+    ].slice(-10)
+  }
   asking.value = false
 }
 

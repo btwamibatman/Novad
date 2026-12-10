@@ -1,5 +1,5 @@
 import { requestJson } from './client'
-import type { CaseDeadline, CaseDetail, CaseReview, CaseSummary, LibraryAskResponse } from '@/types/document'
+import type { AIChatMessageLike, CaseDeadline, CaseDetail, CaseReview, CaseSummary, LibraryAskResponse } from '@/types/document'
 
 const json = { 'Content-Type': 'application/json' }
 
@@ -36,11 +36,16 @@ export const casesApi = {
     return requestJson(`/api/cases/${caseId}/documents/${documentId}/extract`, { method: 'POST' })
   },
 
-  ask(caseId: number, question: string, pseudonymize: boolean): Promise<LibraryAskResponse> {
+  ask(
+    caseId: number,
+    question: string,
+    pseudonymize: boolean,
+    history: AIChatMessageLike[] = [],
+  ): Promise<LibraryAskResponse> {
     return requestJson(`/api/cases/${caseId}/ask`, {
       method: 'POST',
       headers: json,
-      body: JSON.stringify({ question, history: [], pseudonymize }),
+      body: JSON.stringify({ question, history, pseudonymize }),
     })
   },
 

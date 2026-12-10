@@ -6,7 +6,7 @@ import { libraryApi } from '@/api/library'
 import { useApiErrorHandler } from '@/composables/useApiErrorHandler'
 import { useToasts } from '@/composables/useToasts'
 import { useDocumentsStore } from '@/stores/documents'
-import type { LibraryAskResponse, PseudonymizedDocument } from '@/types/document'
+import type { AIChatMessageLike, LibraryAskResponse, PseudonymizedDocument } from '@/types/document'
 
 const { t } = useI18n()
 const store = useDocumentsStore()
@@ -17,6 +17,7 @@ const question = ref('')
 const pseudonymize = ref(false)
 const asking = ref(false)
 const result = ref<LibraryAskResponse | null>(null)
+const history = ref<AIChatMessageLike[]>([])
 
 const processed = computed(() => store.documents.filter((doc) => doc.status === 'processed'))
 const pseudoDocumentId = ref<number | null>(null)
@@ -32,13 +33,21 @@ onMounted(() => {
 
 async function ask(): Promise<void> {
   if (!question.value.trim() || asking.value) return
+  const trimmed = question.value.trim()
   asking.value = true
   try {
-    result.value = await libraryApi.ask({
-      question: question.value.trim(),
-      history: [],
+    const res = await libraryApi.ask({
+      question: trimmed,
+      history: history.value.slice(-10),
       pseudonymize: pseudonymize.value,
     })
+    result.value = res
+    const reply = res.answer || res.conclusions?.map((c) => c.observation).join(' ') || ''
+    history.value = [
+      ...history.value,
+      { role: 'user' as const, content: trimmed },
+      { role: 'assistant' as const, content: reply },
+    ].slice(-10)
   } catch (error) {
     result.value = null
     handle(error)

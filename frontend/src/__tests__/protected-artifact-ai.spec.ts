@@ -135,7 +135,7 @@ describe('ProtectedArtifactAI', () => {
     })
     await flushPromises()
 
-    expect(wrapper.text()).toContain('AI-загрузка заблокирована')
+    expect(wrapper.text()).toContain('ИИ-загрузка заблокирована')
     expect(wrapper.findAll('button').some((button) => button.text().includes('Использовать защищённую'))).toBe(false)
     wrapper.unmount()
   })
@@ -341,7 +341,7 @@ describe('ProtectedArtifactAI', () => {
     await flushPromises()
     const deleteButton = wrapper
       .findAll('button')
-      .find((button) => button.text().includes('Удалить копию у AI-провайдера'))
+      .find((button) => button.text().includes('Удалить копию у ИИ-провайдера'))
     expect(deleteButton).toBeDefined()
     await deleteButton!.trigger('click')
     await flushPromises()

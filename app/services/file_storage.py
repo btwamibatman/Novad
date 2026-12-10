@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import time
 from uuid import uuid4
 
 from fastapi import HTTPException, UploadFile, status
@@ -135,4 +136,12 @@ def resolve_stored_path(stored_path: str) -> Path:
 def remove_stored_file(stored_path: str) -> None:
     path = resolve_stored_path(stored_path)
     if path.exists() and path.is_file():
-        path.unlink(missing_ok=True)
+        try:
+            path.unlink(missing_ok=True)
+        except PermissionError:
+            # On Windows NTFS, a concurrent unlink can raise WinError 5 while delete-pending.
+            for _ in range(5):
+                if not path.exists():
+                    return
+                time.sleep(0.005)
+            path.unlink(missing_ok=True)

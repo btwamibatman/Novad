@@ -19,6 +19,8 @@ import type {
   ToolJobRead,
 } from '@/types/document'
 import { formatBytes } from '@/utils/format'
+import StatusBadge from '@/components/common/StatusBadge.vue'
+import { toolJobStatusTone, type StatusTone } from '@/utils/status'
 
 type Tool = 'redaction' | 'compression' | 'conversion'
 type ResizeHandle = 'nw' | 'ne' | 'sw' | 'se'
@@ -653,6 +655,13 @@ function jobTone(job: ToolJobRead): string {
   return job.status
 }
 
+function jobBadgeTone(job: ToolJobRead): StatusTone {
+  const tone = jobTone(job)
+  if (tone === 'failed') return 'danger'
+  if (tone === 'review') return 'warning'
+  return toolJobStatusTone(job.status)
+}
+
 function jobError(job: ToolJobRead): string {
   if (job.error_message === 'Unable to apply redactions safely') return t('tools.refinement.redaction_failed')
   return t(job.kind === 'redaction' ? 'tools.refinement.redaction_failed' : 'tools.refinement.task_failed')
@@ -941,7 +950,7 @@ onBeforeUnmount(() => {
           <strong class="task-filename">{{ job.source_filename }}</strong>
           <span class="task-operation">{{ t(`tools.kind.${job.kind}`) }}</span>
           <div class="task-status">
-            <span class="task-badge" :class="jobTone(job)">{{ jobStatus(job) }}</span>
+            <StatusBadge class="task-badge" :class="jobTone(job)" :tone="jobBadgeTone(job)">{{ jobStatus(job) }}</StatusBadge>
             <div v-if="['pending', 'running'].includes(job.status)" class="job-progress">
               <progress :value="job.progress" max="100" :aria-label="t('tools.refinement.progress')"></progress>
               <span>{{ t(`tools.stage.${job.stage}`, job.stage) }} · {{ job.progress }}%</span>
@@ -1042,10 +1051,7 @@ onBeforeUnmount(() => {
 .task-filename { color: var(--text); font-size: 15px; }
 .task-operation, .task-result { color: var(--text-soft); }
 .task-status, .task-result { display: grid; gap: 7px; min-width: 0; }
-.task-badge { display: inline-flex; justify-self: start; width: fit-content; max-width: 100%; border-radius: 5px; padding: 3px 8px; line-height: 1.4; background: var(--surface-2); color: var(--text-soft); }
-.task-badge.completed { color: var(--success); background: var(--success-soft); }
-.task-badge.failed { color: var(--danger); background: var(--danger-soft); }
-.task-badge.review { color: var(--warning); background: var(--warning-soft); }
+.task-badge { max-width: 100%; white-space: normal; }
 .task-action { justify-self: end; display: grid; gap: 8px; }
 .task-action .button { font-size: 14px; white-space: nowrap; }
 .task-action .history-hide { min-height: 32px; font-weight: 500; }

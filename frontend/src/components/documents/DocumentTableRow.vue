@@ -7,6 +7,8 @@ import { useDocumentsStore } from '@/stores/documents'
 import type { DocumentRead } from '@/types/document'
 import { documentLanguage } from '@/utils/documents'
 import { formatBytes } from '@/utils/format'
+import StatusBadge from '@/components/common/StatusBadge.vue'
+import { documentStatusTone } from '@/utils/status'
 
 const props = defineProps<{
   document: DocumentRead
@@ -55,7 +57,7 @@ function primaryAction(): void {
       <span v-if="document.detected_language || Object.keys(document.language_distribution).length" class="file-language">{{ documentLanguage(document, locale) }}</span>
     </td>
     <td>
-      <span class="badge" :class="document.status">{{ t(`status.${document.status}`) }}</span>
+      <StatusBadge :class="document.status" :tone="documentStatusTone(document.status)">{{ t(`status.${document.status}`) }}</StatusBadge>
     </td>
     <td>{{ formatBytes(document.size_bytes) }}</td>
     <td><time :datetime="document.created_at" :title="new Date(document.created_at).toLocaleString(locale)">{{ new Date(document.created_at).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' }) }}</time></td>

@@ -165,7 +165,7 @@ async function remove(documentId: number): Promise<void> {
 .library-toolbar { display: grid; grid-template-columns: minmax(160px, 1fr) 190px auto; gap: 12px; margin-bottom: 20px; }
 .documents-table { table-layout: fixed; min-width: 920px; }
 .file-column { width: auto; }
-.status-column { width: 120px; }
+.status-column { width: 140px; }
 .size-column { width: 85px; }
 .date-column { width: 125px; }
 .action-column { width: 200px; }

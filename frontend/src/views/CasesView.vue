@@ -17,6 +17,8 @@ import type {
   CaseSummary,
   LibraryAskResponse,
 } from '@/types/document'
+import StatusBadge from '@/components/common/StatusBadge.vue'
+import { deadlineStatusTone } from '@/utils/status'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -271,7 +273,7 @@ onBeforeUnmount(stopPoll)
         <a v-if="deadlines.length" class="button" :href="casesApi.deadlinesIcsUrl()" download>{{ t('cases.download_ics') }}</a>
         <ul v-if="deadlines.length" class="case-list">
           <li v-for="(d, idx) in deadlines" :key="`${d.case_id}-${d.document_id}-${idx}`">
-            <span :class="['deadline-badge', d.status]">{{ t(`cases.deadline_status.${d.status}`) }}</span>
+            <StatusBadge :class="['deadline-badge', d.status]" :tone="deadlineStatusTone(d.status)">{{ t(`cases.deadline_status.${d.status}`) }}</StatusBadge>
             <b>{{ d.date }}</b> · {{ d.label }} —
             <RouterLink :to="`/cases/${d.case_id}`">{{ d.case_name }}</RouterLink>
             ({{ d.document_name }})
@@ -506,10 +508,6 @@ onBeforeUnmount(stopPoll)
   padding: 10px 14px; background: var(--danger-soft);
 }
 .contradiction ul { margin: 8px 0 0; padding-left: 18px; }
-.deadline-badge { padding: 2px 8px; border-radius: 999px; font-size: 13px; font-weight: 600; }
-.deadline-badge.overdue { background: var(--danger-soft); color: var(--danger); }
-.deadline-badge.soon { background: var(--warning-soft); color: var(--warning); }
-.deadline-badge.later { background: var(--accent-soft); color: var(--accent); }
 small { color: var(--muted); }
 .timeline { margin: 0; padding-left: 20px; display: grid; gap: 10px; }
 .facts-table { width: 100%; min-width: 0; border-collapse: collapse; }

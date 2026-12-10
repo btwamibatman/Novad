@@ -8,6 +8,8 @@ import ContentReviewPanel from '@/components/analysis/ContentReviewPanel.vue'
 import LayoutReviewPanel from '@/components/analysis/LayoutReviewPanel.vue'
 import SummaryPanel from '@/components/analysis/SummaryPanel.vue'
 import { useDocumentsStore } from '@/stores/documents'
+import StatusBadge from '@/components/common/StatusBadge.vue'
+import { documentStatusTone } from '@/utils/status'
 
 type Tab = 'analysis' | 'check' | 'summary' | 'content' | 'layout'
 
@@ -45,7 +47,7 @@ function navigateTabs(event: KeyboardEvent, index: number): void {
       <div>
         <h2>{{ document.filename }}</h2>
       </div>
-      <span class="badge" :class="document.status">{{ t(`status.${document.status}`) }}</span>
+      <StatusBadge :class="document.status" :tone="documentStatusTone(document.status)">{{ t(`status.${document.status}`) }}</StatusBadge>
     </div>
     <div class="workspace-tabs" role="tablist" :aria-label="t('workspace.tabs')">
       <button

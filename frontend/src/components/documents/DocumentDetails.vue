@@ -6,6 +6,8 @@ import { RouterLink } from 'vue-router'
 import { useDocumentsStore } from '@/stores/documents'
 import { aiState, analysisStage, documentLanguage } from '@/utils/documents'
 import { formatBytes, languageName } from '@/utils/format'
+import StatusBadge from '@/components/common/StatusBadge.vue'
+import { documentStatusTone } from '@/utils/status'
 
 const { t, locale } = useI18n()
 const documentsStore = useDocumentsStore()
@@ -36,7 +38,7 @@ const progress = computed(() => {
       <div class="detail-grid">
         <div class="detail-row">
           <span class="detail-label">{{ t('details.status') }}</span>
-          <span><span class="badge" :class="document.status">{{ t(`status.${document.status}`) }}</span></span>
+          <span><StatusBadge :class="document.status" :tone="documentStatusTone(document.status)">{{ t(`status.${document.status}`) }}</StatusBadge></span>
         </div>
         <div v-if="progress" class="detail-row">
           <span class="detail-label">{{ t('analysis.title') }}</span>

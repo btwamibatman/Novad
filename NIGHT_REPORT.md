@@ -63,10 +63,10 @@
 # Ночь 2 (Novad)
 
 - **Старт:** 2026-12-10 05:25:45 +05:00
-- **Конец:** 2026-12-10 05:37:40 +05:00
+- **Конец:** 2026-12-10 05:41:45 +05:00
 - **Дедлайн:** 08:55
 - **Ветка:** `night/gemini-2` (от `night/gemini-1`)
-- **Число коммитов:** 11 (7 по задачам очереди + 2 круга укрепления + отчёты)
+- **Число коммитов:** 13 (7 по задачам очереди + 3 круга укрепления + отчёты)
   - `c8bede4` `feat(eval): add deterministic contract review golden set and evaluation harness`
   - `8ed594a` `feat(cases): add deterministic cross-document case review endpoint and UI`
   - `aeea25e` `feat(cases): add HTML and Markdown case report export with XSS escaping`
@@ -77,8 +77,10 @@
   - `0c4ca3c` `fix(review): handle post-parenthesis tiyn/kopeck amounts and add hard clean traps`
   - `da44328` `docs: finalize NIGHT_REPORT for night/gemini-2`
   - `4804ffe` `fix(review): harden penalty, table date, excluded VAT, and deadline clause parsing`
+  - `a67fdf6` `docs: update NIGHT_REPORT for night/gemini-2 hardening round 2`
+  - `6eb1a88` `fix(review): ignore clause numbers, relative deadlines, VAT subtotals, and bank names`
 - **Исходные тесты:** бэкенд 332, фронтенд 84.
-- **Итоговые тесты:** бэкенд 345, фронтенд 90.
+- **Итоговые тесты:** бэкенд 350, фронтенд 90.
 
 ## Задачи (Ночь 2)
 
@@ -130,12 +132,19 @@
    - Исправлены 4 потенциальных ложных срабатывания в `contract_review.py`: выбор ближайшего к `_PER_DAY` процента в `check_penalties`; пропуск ячеек с датами `_NUMERIC_DATE` в `check_table_totals`; учёт `12%` сверх суммы при явном указании `без НДС`/`ҚҚС-сыз` в `check_vat`; ограничение контекста срока по запятой в `check_deadlines_before_contract`.
    - Добавлены 4 unit-теста в `tests/documents/test_contract_review.py`. `eval.review_eval` на 36 документах: `TP=22, FP=0, FN=0`, `Prec=1.000, Rec=1.000, F1=1.000`.
 
+10. **Укрепление (круг 3) — сделано**
+    - Коммит: `6eb1a88`
+    - Файлы: `app/services/documents/contract_review.py`, `eval/review_golden/clean_{15..18}*`, `tests/documents/test_contract_review.py`
+    - Добавлены 4 сложных документа-ловушки (`clean_15`–`clean_18`: номера пунктов вида `п. 1.2.15` / `пп. 12.15.20` / `тармақ 3.1.05`, относительные сроки без запятой и kk-ссылка на прошлый договор перед `дейін`, таблица со строкой `В том числе НДС 12%` перед `Итого`, название банка после `ИИК ... в АО «...»` перед ИП с ИИН).
+    - Исправлены 4 ложных срабатывания в `contract_review.py`: пропуск дат после префикса пункта/статьи `_CLAUSE_PREFIX` в `check_dates`; пропуск относительных длительностей (`не позднее 5 рабочих дней...`, `күн ішінде`) и выбор ближайшей к `дейін`/`кешіктірмей` даты в `check_deadlines_before_contract`; пропуск таблиц с промежуточной строкой НДС/подытога `_TABLE_SUBTOTAL_OR_VAT` в `check_table_totals`; пропуск банковского контекста `_BANK_CONTEXT` в `check_party_identifier_conflict`.
+    - Добавлены 5 unit-тестов в `tests/documents/test_contract_review.py` (включая самопроверку на пустой ввод и OCR-мусор). `eval.review_eval` на 40 документах: `TP=22, FP=0, FN=0`, `Precision=1.000, Recall=1.000, F1=1.000`.
+
 ## Результаты проверок (Ночь 2, после последнего изменения кода)
-- **Бэкенд (`pytest -q`):** `345 passed` (было 332 → стало 345).
+- **Бэкенд (`pytest -q`):** `350 passed` (было 332 → стало 350).
 - **Фронтенд (`npm test`):** `17 passed` файлов, `90 passed` тестов (было 84 → стало 90).
-- **Сборка фронтенда (`npm run build`):** OK (`vue-tsc` + `vite build`, `built in 499ms`).
+- **Сборка фронтенда (`npm run build`):** OK (`vue-tsc` + `vite build`, `built in 498ms`).
 - **Python compileall (`compileall -q app eval`):** OK.
-- **Eval `review_eval` (36 документов):** `TP=22, FP=0, FN=0`, `Precision=1.000, Recall=1.000, F1=1.000`.
+- **Eval `review_eval` (40 документов):** `TP=22, FP=0, FN=0`, `Precision=1.000, Recall=1.000, F1=1.000`.
 - **Eval replay (`eval/cassettes/baseline.jsonl`):** OK, `F1 reliable overall = 0.73` (временные `eval/runs/check.*` удалены).
 
 ## Проблемы, упёршиеся в стоп-правило, и вопросы владельцу

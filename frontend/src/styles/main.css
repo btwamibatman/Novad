@@ -1651,3 +1651,30 @@ body.ai-chat-dragging {
   color: var(--muted);
   font-size: 13px;
 }
+
+/* Five nav items no longer fit a phone: let the nav scroll sideways instead of widening the page. */
+@media (max-width: 680px) {
+  .header-start {
+    max-width: 100%;
+  }
+
+  .brand-subtitle {
+    display: none;
+  }
+
+  .main-nav {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .main-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .main-nav a,
+  .main-nav button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+}

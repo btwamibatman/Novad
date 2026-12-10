@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
@@ -19,6 +21,9 @@ from app.services.ai.case_facts import extract_document_facts
 from app.services.ai.provider import AIProviderError
 from app.services.documents.case_analysis import (
     build_contradictions, build_parties, build_timeline, fact_read,
+)
+from app.services.documents.case_report import (
+    render_case_report_html, render_case_report_markdown,
 )
 from app.services.documents.case_review import review_case_documents
 from app.services.rate_limit import enforce_rate_limit
@@ -202,6 +207,30 @@ def review_case(
     case = get_case_or_404(db, case_id, current_session.user_id)
     _, _, filenames, chunks_by_document = _load_case_chunks(db, case.id)
     return CaseReview(case_id=case.id, findings=review_case_documents(chunks_by_document, filenames))
+
+
+@router.get("/{case_id}/report")
+def export_case_report(
+    case_id: int,
+    format: Literal["md", "html"] = Query("md"),
+    db: Session = Depends(get_db),
+    current_session: UserSession = Depends(get_current_session),
+) -> Response:
+    case = get_case_or_404(db, case_id, current_session.user_id)
+    detail = build_detail(db, case)
+    _, _, filenames, chunks_by_document = _load_case_chunks(db, case.id)
+    review = CaseReview(case_id=case.id, findings=review_case_documents(chunks_by_document, filenames))
+    if format == "html":
+        content = render_case_report_html(detail, review)
+        media_type = "text/html; charset=utf-8"
+    else:
+        content = render_case_report_markdown(detail, review)
+        media_type = "text/markdown; charset=utf-8"
+    return Response(
+        content=content,
+        media_type=media_type,
+        headers={"Content-Disposition": f'attachment; filename="case-{case.id}-report.{format}"'},
+    )
 
 
 @router.post("/{case_id}/ask", response_model=LibraryAskResponse)

@@ -47,4 +47,8 @@ export const casesApi = {
   review(caseId: number): Promise<CaseReview> {
     return requestJson(`/api/cases/${caseId}/review`)
   },
+
+  reportUrl(caseId: number, format: 'md' | 'html' = 'html'): string {
+    return `/api/cases/${caseId}/report?format=${format}`
+  },
 }

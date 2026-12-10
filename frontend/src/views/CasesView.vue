@@ -24,6 +24,7 @@ const question = ref('')
 const pseudonymize = ref(false)
 const asking = ref(false)
 const answer = ref<LibraryAskResponse | null>(null)
+const reportFormat = ref<'html' | 'md'>('html')
 
 const caseId = computed(() => (route.params.id ? Number(route.params.id) : null))
 const available = computed(() => {
@@ -163,9 +164,18 @@ watch(caseId, () => void load())
             </select>
             <button class="button" type="button" :disabled="selectedDocument === null" @click="addDocument">{{ t('cases.add') }}</button>
           </div>
-          <button class="button primary" type="button" :disabled="busy || !detail.documents.length" @click="analyze">
-            {{ progress ? t('cases.analyzing', progress) : t('cases.analyze') }}
-          </button>
+          <div class="inline-form">
+            <button class="button primary" type="button" :disabled="busy || !detail.documents.length" @click="analyze">
+              {{ progress ? t('cases.analyzing', progress) : t('cases.analyze') }}
+            </button>
+            <select v-model="reportFormat" aria-label="Report format">
+              <option value="html">HTML</option>
+              <option value="md">Markdown</option>
+            </select>
+            <a class="button" :href="casesApi.reportUrl(detail.id, reportFormat)" download>
+              {{ t('cases.download_report') }}
+            </a>
+          </div>
           <p class="control-help">{{ t('cases.analyze_hint') }}</p>
         </div>
       </section>

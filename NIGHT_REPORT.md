@@ -79,5 +79,11 @@
    - Реализованы 4 детерминированные сверки (без ИИ): `invoice_exceeds_contract`, `unknown_party_in_secondary`, `contract_number_mismatch`, `contract_date_mismatch`, каждая с цитатами и именами обоих документов.
    - Тесты: проверка владения (чужой пользователь → 404), чистый/пустой кейс, самопроверка на kk-тексте и OCR-мусоре (`pytest`: 13 passed), Vitest (`cases-review.spec.ts`: 2 passed) + `npm run build` OK.
 
+3. **Экспорт отчёта по делу `GET /api/cases/{id}/report?format=md|html` — сделано**
+   - Файлы: `app/services/documents/case_report.py`, `app/api/routes/cases.py`, `tests/api/test_case_report.py`, `frontend/src/api/cases.ts`, `frontend/src/views/CasesView.vue`, `frontend/src/i18n/{en,ru}.json`, `frontend/src/__tests__/cases-review.spec.ts`
+   - Экспорт включает стороны, сверку документов (задача 2), противоречия, таймлайн и цитаты со страницами; HTML экранирует все пользовательские данные через `html.escape(..., quote=True)`.
+   - Тесты: проверка `<script>`-экранирования в тексте документа/названии дела/цитате, владение (404), пустой кейс, неверный формат (422) (`pytest`: 2 passed), Vitest + `npm run build` OK.
+
+
 
 

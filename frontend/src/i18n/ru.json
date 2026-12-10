@@ -527,6 +527,7 @@
   "cases.review_code.unknown_party_in_secondary": "{kind} {number} из счёта/акта не встречается в договоре.",
   "cases.review_code.contract_number_mismatch": "Номер договора в ссылке ({found}) не совпадает с шапкой договора ({expected}).",
   "cases.review_code.contract_date_mismatch": "Дата договора в ссылке ({found}) не совпадает с датой в шапке ({expected}).",
+  "cases.download_report": "Скачать отчёт",
   "workspace.check": "Проверка",
   "contract_check.title": "Проверка перед подписью",
   "contract_check.notice": "Проверка по правилам: суммы, реквизиты, даты, НДС, неустойки и разделы договора. Работает на этом сервере без ИИ; к каждой находке приложена цитата.",

@@ -87,5 +87,9 @@ describe('CasesView cross-document review', () => {
 
     const wrapper = await mountCaseDetail()
     expect(wrapper.text()).toContain('No cross-document discrepancies found between the contract and invoices/acts.')
+    const link = wrapper.find('a[download]')
+    expect(link.exists()).toBe(true)
+    expect(link.attributes('href')).toBe('/api/cases/7/report?format=html')
+    expect(link.text()).toContain('Download report')
   })
 })

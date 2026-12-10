@@ -147,6 +147,12 @@ class GeminiProvider:
             response_schema=response_schema,
         )
 
+    def _thinking_config(self):
+        # Gemini 3.x takes thinking_level; thinking_budget is the 2.x parameter.
+        if self._model.startswith("gemini-3"):
+            return self._types.ThinkingConfig(thinking_level=settings.gemini_thinking_level.upper())
+        return self._types.ThinkingConfig(thinking_budget=settings.gemini_thinking_budget)
+
     def _generate(
         self,
         *,
@@ -160,9 +166,7 @@ class GeminiProvider:
         config = self._types.GenerateContentConfig(
             max_output_tokens=max_output_tokens,
             temperature=temperature,
-            thinking_config=self._types.ThinkingConfig(
-                thinking_budget=settings.gemini_thinking_budget
-            ),
+            thinking_config=self._thinking_config(),
             http_options=self._types.HttpOptions(timeout=request_timeout * 1000),
             response_mime_type=("application/json" if response_schema is not None else None),
             response_schema=response_schema,

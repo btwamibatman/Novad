@@ -27,6 +27,9 @@ class Settings(BaseSettings):
     gemini_api_key: str | None = Field(default=None, repr=False)
     gemini_model: str = "gemini-3.8-flash"
     gemini_thinking_budget: int = 0
+    # Gemini 3.x replaced thinking_budget with thinking_level and cannot turn thinking off;
+    # "low" is its cheapest level ("minimal" is rejected by 3.8 Flash).
+    gemini_thinking_level: Literal["low", "medium", "high"] = "low"
     gemini_service_tier: Literal["unpaid", "paid"] = "unpaid"
     ai_summary_max_chars: int = 12000
     ai_summary_max_output_tokens: int = 1800

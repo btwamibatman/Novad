@@ -18,6 +18,7 @@
 | `OLLAMA_MODEL`, `OLLAMA_EMBEDDING_MODEL` | `qwen3.5:4b` and `qwen3-embedding:0.6b`. |
 | `SEMANTIC_SEARCH_ENABLED` | `true`; enables embeddings alongside lexical retrieval. |
 | `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_SERVICE_TIER` | Optional external AI credentials; example model is `gemini-3.8-flash`, tier is `unpaid`. Declare `paid` only for an API project covered by paid services. |
+| `GEMINI_THINKING_LEVEL`, `GEMINI_THINKING_BUDGET` | Gemini 3.x models get `GEMINI_THINKING_LEVEL` (`low`, `medium`, `high`; default `low`, thinking cannot be turned off). Older 2.x models get `GEMINI_THINKING_BUDGET` (default `0`). |
 | `OCR_LANGUAGES`, `PII_NER_LANGUAGES` | `rus+kaz+eng` for Tesseract, `kk,ru,en` for Stanza. |
 | `PII_MODEL_DIR` | `/opt/stanza_resources` inside Docker; use a local directory for host development. |
 

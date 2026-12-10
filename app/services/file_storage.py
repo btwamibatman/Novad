@@ -19,6 +19,8 @@ CONTENT_TYPES_BY_EXTENSION = {
     ".docx": DOCX_CONTENT_TYPE,
 }
 UPLOAD_CHUNK_SIZE = 1024 * 1024
+REMOVE_RETRIES = 10
+REMOVE_BACKOFF_SECONDS = 0.01
 
 
 def _is_docx(path: Path) -> bool:
@@ -191,13 +193,18 @@ def resolve_stored_path(stored_path: str) -> Path:
 
 def remove_stored_file(stored_path: str) -> None:
     path = resolve_stored_path(stored_path)
-    if path.exists() and path.is_file():
+    if not path.is_file():
+        return
+    # On Windows NTFS a concurrent unlink (another request, the worker, cleanup) can leave the
+    # file delete-pending: our unlink then raises WinError 5 until the other handle closes.
+    # Retry with backoff (~0.5 s in total); a file that is really locked still raises.
+    for attempt in range(REMOVE_RETRIES):
         try:
             path.unlink(missing_ok=True)
+            return
         except PermissionError:
-            # On Windows NTFS, a concurrent unlink can raise WinError 5 while delete-pending.
-            for _ in range(5):
-                if not path.exists():
-                    return
-                time.sleep(0.005)
-            path.unlink(missing_ok=True)
+            if not path.exists():
+                return
+            if attempt == REMOVE_RETRIES - 1:
+                raise
+            time.sleep(REMOVE_BACKOFF_SECONDS * (attempt + 1))

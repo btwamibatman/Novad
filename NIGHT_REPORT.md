@@ -66,7 +66,7 @@
 - **Конец:** 2026-12-10 05:45:49 +05:00
 - **Дедлайн:** 08:55
 - **Ветка:** `night/gemini-2` (от `night/gemini-1`)
-- **Число коммитов:** 15 (7 по задачам очереди + 4 круга укрепления + отчёты)
+- **Число коммитов:** 17 (7 по задачам очереди + 5 кругов укрепления + отчёты)
   - `c8bede4` `feat(eval): add deterministic contract review golden set and evaluation harness`
   - `8ed594a` `feat(cases): add deterministic cross-document case review endpoint and UI`
   - `aeea25e` `feat(cases): add HTML and Markdown case report export with XSS escaping`
@@ -81,8 +81,10 @@
   - `6eb1a88` `fix(review): ignore clause numbers, relative deadlines, VAT subtotals, and bank names`
   - `a26d0e9` `docs: update NIGHT_REPORT for night/gemini-2 hardening round 3`
   - `dedc8b4` `fix(review): harden table headers, IP party boundaries, clause-start numbers, and kk tiyn`
+  - `fc06666` `docs: update NIGHT_REPORT for night/gemini-2 hardening round 4`
+  - `6e4386c` `fix(review): exclude penalty cap percents, discount rows, bez ucheta NDS, and classification codes`
 - **Исходные тесты:** бэкенд 332, фронтенд 84.
-- **Итоговые тесты:** бэкенд 355, фронтенд 90.
+- **Итоговые тесты:** бэкенд 360, фронтенд 90.
 
 ## Задачи (Ночь 2)
 
@@ -149,12 +151,21 @@
     - Исправлены 4 потенциальных ложных срабатывания в `contract_review.py`: безусловный пропуск строки заголовка таблицы при наличии строки-разделителя `| --- |` в `check_table_totals`; добавление `ИП|ЖК|КХ|ШҚ` в `_PARTY_NAME` и обрезка окна по `_OTHER_PARTY_CUE` в `check_party_identifier_conflict`; пропуск 2-значных номеров пунктов в начале строки перед `. ` в `check_dates`; учёт запятой и сокращений `тг.`/`тн.` после скобок в `check_amount_words`.
     - Добавлены 5 unit-тестов в `tests/documents/test_contract_review.py` (включая самопроверку на ~50 КБ kk+OCR-шума).
 
+12. **Укрепление (круг 5) — сделано**
+    - Коммит: `6e4386c`
+    - Файлы: `app/services/documents/contract_review.py`, `eval/review_golden/clean_{23..26}*`, `tests/documents/test_contract_review.py`
+    - На `eval/golden/` (`c1_contract_ru_long.txt`, `i1_contract_ru.txt`) выявлено ложное срабатывание `high_daily_penalty`: процент ограничения (`но не более 10%`) оказывался ближе к `за каждый день просрочки`, чем сама ставка (`0,15%` / `0.1%`).
+    - Добавлены 4 сложных документа-ловушки (`clean_23`–`clean_26`: процент ограничения неустойки ближе к ставке `за каждый день` / `күн үшін` и `аспайтын`, строка скидки `-20 000` в таблице, формулировка `без учета НДС`, коды классификаторов `ТН ВЭД` / `ОКЭД` / `КПВЭД`).
+    - До/после на 48 документах `eval.review_eval`: до правок `TP=22, FP=6, FN=0` (`Prec=0.786, Rec=1.000, F1=0.880`); после правок `TP=22, FP=0, FN=0` (`Prec=1.000, Rec=1.000, F1=1.000`).
+    - Исправлены 4 потенциальных ложных срабатывания в `contract_review.py`: исключение процентов ограничения (`_CAP_PERCENT_BEFORE` / `_CAP_PERCENT_AFTER`) при выборе суточной ставки в `check_penalties`; пропуск строк скидок/авансов и отрицательных значений в `check_table_totals`; учёт `без учета НДС` в `_VAT_EXCLUDED_HINT`; пропуск классификационных кодов (`ТН ВЭД`, `ОКЭД`, `КПВЭД`) в `_CLAUSE_PREFIX`.
+    - Добавлены 5 unit-тестов в `tests/documents/test_contract_review.py` (включая самопроверку на смешанном OCR-шуме).
+
 ## Результаты проверок (Ночь 2, после последнего изменения кода)
-- **Бэкенд (`pytest -q`):** `355 passed` (было 332 → стало 355).
+- **Бэкенд (`pytest -q`):** `360 passed` (было 332 → стало 360).
 - **Фронтенд (`npm test`):** `17 passed` файлов, `90 passed` тестов (было 84 → стало 90).
 - **Сборка фронтенда (`npm run build`):** OK (`vue-tsc` + `vite build`, `built in 505ms`).
 - **Python compileall (`compileall -q app eval`):** OK.
-- **Eval `review_eval` (44 документа):** `TP=22, FP=0, FN=0`, `Precision=1.000, Recall=1.000, F1=1.000`.
+- **Eval `review_eval` (48 документов):** `TP=22, FP=0, FN=0`, `Precision=1.000, Recall=1.000, F1=1.000`.
 - **Eval replay (`eval/cassettes/baseline.jsonl`):** OK, `F1 reliable overall = 0.73` (временные `eval/runs/check.*` удалены).
 
 ## Проблемы, упёршиеся в стоп-правило, и вопросы владельцу

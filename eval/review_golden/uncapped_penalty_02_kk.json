@@ -1,0 +1,8 @@
+[
+  {
+    "code": "uncapped_penalty",
+    "params": {
+      "rate": "0.2"
+    }
+  }
+]

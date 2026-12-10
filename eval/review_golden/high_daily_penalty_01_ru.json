@@ -1,0 +1,9 @@
+[
+  {
+    "code": "high_daily_penalty",
+    "params": {
+      "rate": "1.5",
+      "yearly": "547.5"
+    }
+  }
+]

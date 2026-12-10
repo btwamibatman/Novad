@@ -1,0 +1,10 @@
+[
+  {
+    "code": "invalid_identifier",
+    "params": {
+      "label": "БСН",
+      "number": "0506400012",
+      "reason": "length"
+    }
+  }
+]

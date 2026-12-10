@@ -8,7 +8,7 @@ Frontend: Vue 3, TypeScript, Pinia, Vite
 
 Document & OCR: PyMuPDF, OpenCV, Tesseract (rus+kaz+eng)
 
-Privacy & AI: Stanza NER + Regex (PII masking), Gemini API (gemini-2.5-flash)
+Privacy & AI: Stanza NER + Regex (PII masking), Gemini API (gemini-3.8-flash)
 
 Key Pipeline Steps
 Upload Validation: Enforces PDF only, max 10 MiB, max 100 pages, max 30 MiB user quota.

@@ -25,7 +25,7 @@ class Settings(BaseSettings):
     ollama_context_length: int = Field(default=16384, ge=4096)
     semantic_search_enabled: bool = True
     gemini_api_key: str | None = Field(default=None, repr=False)
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.8-flash"
     gemini_thinking_budget: int = 0
     gemini_service_tier: Literal["unpaid", "paid"] = "unpaid"
     ai_summary_max_chars: int = 12000

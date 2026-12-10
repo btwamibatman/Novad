@@ -17,7 +17,7 @@
 | `AI_PROVIDER`, `OLLAMA_BASE_URL` | `ollama` and the Docker host URL. Only local Ollama hostnames are accepted by settings validation. |
 | `OLLAMA_MODEL`, `OLLAMA_EMBEDDING_MODEL` | `qwen3.5:4b` and `qwen3-embedding:0.6b`. |
 | `SEMANTIC_SEARCH_ENABLED` | `true`; enables embeddings alongside lexical retrieval. |
-| `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_SERVICE_TIER` | Optional external AI credentials; example model is `gemini-2.5-flash`, tier is `unpaid`. Declare `paid` only for an API project covered by paid services. |
+| `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_SERVICE_TIER` | Optional external AI credentials; example model is `gemini-3.8-flash`, tier is `unpaid`. Declare `paid` only for an API project covered by paid services. |
 | `OCR_LANGUAGES`, `PII_NER_LANGUAGES` | `rus+kaz+eng` for Tesseract, `kk,ru,en` for Stanza. |
 | `PII_MODEL_DIR` | `/opt/stanza_resources` inside Docker; use a local directory for host development. |
 

@@ -539,6 +539,58 @@ def test_adversarial_round12_empty_and_large_mixed_noise_no_crash():
     assert codes(noisy) == []
 
 
+def test_kk_billing_period_before_contract_not_flagged_as_deadline():
+    clean = (
+        "Шарт № 54, Астана қ., 15.03.2026 ж.\n"
+        "1. 01.03.2026 жылға дейінгі кезең үшін төлем 25.03.2026 ж. кешіктірмей жүргізіледі.\n"
+        "2. Төлем, жауапкершілік, даулар, форс-мажор, қолданылу мерзімі, деректемелер."
+    )
+    assert codes(clean) == []
+    bad = (
+        "Шарт № 54, Астана қ., 15.03.2026 ж.\n"
+        "1. Жеткізу 01.03.2026 жылға дейін орындалады.\n"
+        "2. Төлем, жауапкершілік, даулар, форс-мажор, қолданылу мерзімі, деректемелер."
+    )
+    assert [c for c, _ in codes(bad)] == ["deadline_before_contract"]
+
+
+def test_kzt_and_rub_currency_codes_with_tiyn_kopecks_not_flagged():
+    clean = (
+        "АКТ № 55\n"
+        "Сумма: 1 250 000,50 (один миллион двести пятьдесят тысяч) KZT 50 тиын.\n"
+        "Доплата: 300 000,25 (триста тысяч) RUB 25 коп."
+    )
+    assert codes(clean) == []
+    bad = "АКТ № 55\nСумма: 1 250 000,50 (один миллион двести тысяч) KZT 50 тиын."
+    assert [c for c, _ in codes(bad)] == ["amount_words_mismatch"]
+
+
+def test_preamble_other_party_role_without_colon_not_attributed_to_company():
+    clean = (
+        "АКТ № 56\n"
+        "ТОО «Омега», далее Исполнитель, и Заказчик Петров П.П., ИИН 850312408242.\n"
+        "Исполнитель: ТОО «Омега», БИН 050640001206."
+    )
+    assert codes(clean) == []
+    bad = (
+        "АКТ № 56\n"
+        "ТОО «Омега», БИН 990140000126.\n"
+        "Исполнитель: ТОО «Омега», БИН 050640001206."
+    )
+    assert [c for c, _ in codes(bad)] == ["party_identifier_conflict"]
+
+
+def test_adversarial_round13_empty_and_large_kk_ocr_noise_no_crash():
+    assert codes("") == []
+    noisy = (
+        "01.03.2026 жылға дейінгі кезең үшін; "
+        "1 250 000,50 (один миллион двести пятьдесят тысяч) KZT 50 тиын; "
+        "НДС 2025-2026 гг.\n"
+    ) * 350
+    assert codes(noisy) == []
+
+
+
 
 
 

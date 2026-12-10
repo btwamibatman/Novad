@@ -98,7 +98,9 @@ _OTHER_PARTY_CUE = re.compile(
     r"|Директор|Генеральный директор|Руководитель|Представитель|Подписант|Басшы|Басшысы|Директоры|Өкіл|Өкілі"
     r"|Главный бухгалтер|Гл\.?\s*бухгалтер|Бухгалтер|Бас бухгалтер|Есепші|Контактное лицо|Байланыс тұлғасы)\s*:"
     r"|\bв\s+лице\b"
-    r"|\b(?:директор\w*|руководител\w*|басшы\w*|өкіл\w*)\s+[А-ЯЁӘІҢҒҮҰҚӨҺ])"
+    r"|\b(?:директор\w*|руководител\w*|басшы\w*|өкіл\w*"
+    r"|Покупатель|Заказчик|Подрядчик|Исполнитель|Арендатор|Поставщик|Продавец|Арендодатель"
+    r"|Тапсырыс беруші|Сатып алушы|Мердігер|Орындаушы|Жеткізуші|Сатушы)\s+(?:[—–-]\s*)?[А-ЯЁӘІҢҒҮҰҚӨҺ][а-яёәіңғүұқөһ]+)"
 )
 
 SECTIONS = {
@@ -107,7 +109,7 @@ SECTIONS = {
                             re.IGNORECASE),
     "disputes": re.compile(r"спор|разноглас|подсудн|арбитраж|дау\w*|талап-арыз|dispute|arbitration", re.IGNORECASE),
     "force_majeure": re.compile(r"непреодолим|форс-мажор|еңсерілмейтін|force majeure", re.IGNORECASE),
-    "term": re.compile(r"вступает в силу|срок действия|действует до|күшіне ен|қолданылады|effective|term of", re.IGNORECASE),
+    "term": re.compile(r"вступает в силу|срок действия|действует до|күшіне ен|қолданыл\w*|effective|term of", re.IGNORECASE),
     "requisites": re.compile(r"реквизит|деректеме|\bИИК\b|\bБИК\b|\bЖСК\b|\bБСК\b|IBAN|\bKZ\d{2}|bank details", re.IGNORECASE),
 }
 REVIEW_CHECKS = ["amount_words", "identifiers", "dates", "vat", "penalties", "deadlines", "tables", "party_identifiers"]
@@ -145,8 +147,9 @@ def document_kind(text: str) -> str:
 
 
 _FRACTION_UNIT = re.compile(r"(?:/100\b|тиын\w*|тійін\w*|тн\.?|коп\w*|цент\w*|евроцент\w*)", re.IGNORECASE)
-_CURRENCY_UNIT = re.compile(r"(?:тенге|теңге|тг\.?|руб\w*|доллар\w*(?:\s+США)?|евро|usd|eur)", re.IGNORECASE)
+_CURRENCY_UNIT = re.compile(r"(?:тенге|теңге|тг\.?|kzt|руб\w*|rub|rur|доллар\w*(?:\s+США)?|евро|usd|eur)", re.IGNORECASE)
 _BILLING_PERIOD_RU = re.compile(r"\bза\s+(?:\w+\s+){0,2}период\b", re.IGNORECASE)
+_BILLING_PERIOD_KK = re.compile(r"^гі\s+(?:(?:есепті\s+)?кезең|мерзім)\b", re.IGNORECASE)
 
 
 def check_amount_words(text: str, page: int | None) -> list[Finding]:
@@ -304,7 +307,8 @@ def check_deadlines_before_contract(ordered_chunks, full_text: str) -> list[Find
             for match in _DEADLINE_CUE.finditer(sentence):
                 cue = match.group(0).lower()
                 if cue in {"дейін", "кешіктірмей"}:
-                    if _PAST_PARTICIPLE_KK.match(sentence[match.end() : match.end() + 30]):
+                    tail_kk = sentence[match.end() : match.end() + 30]
+                    if _PAST_PARTICIPLE_KK.match(tail_kk) or _BILLING_PERIOD_KK.match(tail_kk):
                         continue
                     before_cue = sentence[max(0, match.start() - 60) : match.start()].rsplit(",", 1)[-1]
                     if _RELATIVE_DURATION_KK.search(before_cue.strip()):

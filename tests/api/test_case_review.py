@@ -132,3 +132,19 @@ def test_case_review_kk_and_ocr_garbage_resilience():
     findings = review_case_documents(chunks, names)
     codes = {f.code for f in findings}
     assert {"invoice_exceeds_contract", "unknown_party_in_secondary", "contract_number_mismatch", "contract_date_mismatch"} <= codes
+
+
+def test_case_review_dedups_repeated_refs_and_ignores_bank_bin():
+    bin_a = "050640001206"
+    bin_bank = "050640001226"
+    chunks = {
+        1: [SimpleNamespace(chunk_index=0, page_number=1, text=f"ДОГОВОР № 77\n15.05.2025 г.\nБИН {bin_a}\nСумма договора 500 000 тенге.")],
+        2: [SimpleNamespace(chunk_index=0, page_number=1, text=(
+            f"АКТ № 3\nпо договору № 78\nРаботы выполнены по договору № 78\nБИН {bin_a}\n"
+            f"Банк получателя: АО «Банк», БИН {bin_bank}\nИтого 400 000 тенге."
+        ))],
+    }
+    findings = review_case_documents(chunks, {1: "contract.pdf", 2: "act.pdf"})
+    codes = [f.code for f in findings]
+    assert codes.count("contract_number_mismatch") == 1
+    assert "unknown_party_in_secondary" not in codes

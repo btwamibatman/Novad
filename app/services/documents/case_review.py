@@ -30,6 +30,7 @@ _TOTAL_LINE_RE = re.compile(
     re.IGNORECASE,
 )
 _EXCLUDE_AMOUNT_RE = re.compile(r"(?:ндс|ққс|vat|пен[яию]|штраф|өсімпұл|айыппұл|неустойк)", re.IGNORECASE)
+_BANK_RE = re.compile(r"банк|bank", re.IGNORECASE)  # not ИИК/БИК: they sit next to the party's own BIN
 _DEADLINE_CUE_RE = re.compile(r"(?:не\s+позднее|действует\s+до|срок\s+до|дейін|кешіктірмей)", re.IGNORECASE)
 
 
@@ -169,7 +170,8 @@ def review_case_documents(chunks_by_document: dict[int, list], filenames: dict[i
         if sec.kind == "invoice_or_act" and all_contract_numbers and first_contract_with_id is not None:
             c_doc, (_, _, c_ctx, c_page) = first_contract_with_id
             for kind, number, sec_ctx, sec_page in _extract_identifiers(sec):
-                if number not in all_contract_numbers:
+                # the bank's BIN in payment details is not a party to the deal
+                if number not in all_contract_numbers and not _BANK_RE.search(sec_ctx):
                     findings.append(CaseReviewFinding(
                         code="unknown_party_in_secondary",
                         severity="high",
@@ -228,5 +230,10 @@ def review_case_documents(chunks_by_document: dict[int, list], filenames: dict[i
                             params={"expected": c_date.isoformat(), "found": ref_date.isoformat()},
                         ))
 
+    # an act citing the wrong contract number on several lines is one problem, not several
+    unique: dict[tuple, CaseReviewFinding] = {}
+    for f in findings:
+        unique.setdefault((f.code, f.secondary_document_id, tuple(sorted(f.params.items()))), f)
+    findings = list(unique.values())
     findings.sort(key=lambda f: (SEVERITY_ORDER[f.severity], f.secondary_document_id, f.code))
     return findings

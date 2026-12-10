@@ -381,6 +381,43 @@ def test_adversarial_round8_empty_and_large_ocr_noise_no_crash():
     assert codes(noisy) == []
 
 
+def test_subclause_pp_and_chapters_not_flagged_as_dates():
+    clean = "АКТ № 39\nСогласно п.п. 1.2.15, ст.ст. 12.15.20, гл. 3.1.25, абз. 2.4.15, ч. 1.2.18, разд. 4.1.20."
+    assert codes(clean) == []
+    assert [c for c, _ in codes("АКТ № 39\nСрок до 15.05.25.")] == ["two_digit_year"]
+
+
+def test_penalty_ne_svyshe_and_aspaidy_recognized_as_cap():
+    clean = (
+        "АКТ № 40\n"
+        "За каждый день просрочки пеня 0,1%, но не свыше 10%.\n"
+        "За каждый день просрочки пеня 0,2%, не превышающей 5%.\n"
+        "Әрбір кешіктірілген күн үшін 0,1% өсімпұл, 10%-дан аспайды."
+    )
+    assert codes(clean) == []
+    uncapped = "АКТ № 40\nЗа каждый день просрочки пеня 0,1% от суммы долга."
+    assert [c for c, _ in codes(uncapped)] == ["uncapped_penalty"]
+
+
+def test_accountant_iin_in_requisites_not_party_conflict():
+    text = (
+        "АКТ № 41\n"
+        "ТОО «Омега» (БИН 050640001206).\n"
+        "ТОО «Омега»\n"
+        "Главный бухгалтер: Иванова М.И., ИИН 850312408242\n"
+        "Есепші: Әлиева Г.С., ЖСН 900722562819\n"
+        "БИН 050640001206."
+    )
+    assert codes(text) == []
+
+
+def test_adversarial_round9_empty_and_large_kk_ocr_noise_no_crash():
+    assert codes("") == []
+    noisy = "п.п. 1.2.15  10%-дан аспайды  Есепші:  гл. 3.1.25  не свыше\n" * 400
+    assert codes(noisy) == []
+
+
+
 
 
 

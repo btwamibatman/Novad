@@ -55,6 +55,19 @@ export const useAuthStore = defineStore('auth', {
       }
     },
 
+    async setup(payload: LoginRequest): Promise<void> {
+      this.status = 'checking'
+      this.loginMessageKey = null
+      try {
+        this.session = await authApi.setup(payload)
+        this.status = 'authenticated'
+      } catch (error) {
+        this.session = null
+        this.status = 'anonymous'
+        throw error
+      }
+    },
+
     async logout(): Promise<void> {
       try {
         await authApi.logout()

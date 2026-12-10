@@ -19,5 +19,7 @@
   "common.error": "Қате",
   "common.ready": "Дайын",
   "common.cancel": "Бас тарту",
-  "cases.title": "Істер"
+  "cases.title": "Істер",
+  "auth.setup.title": "Алғашқы іске қосу",
+  "auth.setup.create": "Құру және кіру"
 }

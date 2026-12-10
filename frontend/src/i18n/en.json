@@ -599,5 +599,12 @@
   "cases.fact_label.delivery_date": "Delivery deadline",
   "cases.fact_label.total_amount": "Amount",
   "cases.fact_label.payment_term_days": "Payment term (days)",
-  "cases.fact_label.penalty_rate_percent_per_day": "Penalty (% per day)"
+  "cases.fact_label.penalty_rate_percent_per_day": "Penalty (% per day)",
+  "auth.setup.title": "First start",
+  "auth.setup.subtitle": "Create the administrator account. This is possible only once; afterwards sign in with this name and password.",
+  "auth.setup.password_confirm": "Repeat password",
+  "auth.setup.create": "Create and sign in",
+  "auth.setup.password_too_short": "The password must be at least 10 characters.",
+  "auth.setup.password_mismatch": "Passwords do not match.",
+  "auth.setup.already_done": "The administrator already exists. Sign in with your password."
 }

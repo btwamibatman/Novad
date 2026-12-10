@@ -44,8 +44,7 @@ The first build installs document-processing binaries, CPU PyTorch, and Stanza m
 For a **new, empty database**, initialize the tables before applying migrations:
 
 ```powershell
-docker compose run --rm api python -c "from app.core.database import init_db; init_db()"
-docker compose run --rm api alembic upgrade head
+# the schema is created / migrated automatically when api or the worker starts
 docker compose run --rm api python -m app.create_user admin
 ```
 
@@ -111,8 +110,7 @@ python -c "import stanza; [stanza.download(lang, model_dir='.stanza_resources', 
 For a new database, initialize it and create a user before starting the API:
 
 ```powershell
-python -c "from app.core.database import init_db; init_db()"
-alembic upgrade head
+python -c "from app.core.database import init_db; init_db()"   # create + migrate (also done on start)
 python -m app.create_user admin
 uvicorn app.main:app --reload
 ```

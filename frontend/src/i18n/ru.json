@@ -599,5 +599,12 @@
   "cases.fact_label.delivery_date": "Срок поставки",
   "cases.fact_label.total_amount": "Сумма",
   "cases.fact_label.payment_term_days": "Срок оплаты (дней)",
-  "cases.fact_label.penalty_rate_percent_per_day": "Неустойка (% в день)"
+  "cases.fact_label.penalty_rate_percent_per_day": "Неустойка (% в день)",
+  "auth.setup.title": "Первый запуск",
+  "auth.setup.subtitle": "Создайте учётную запись администратора. Это можно сделать только один раз — дальше вход по этому имени и паролю.",
+  "auth.setup.password_confirm": "Повторите пароль",
+  "auth.setup.create": "Создать и войти",
+  "auth.setup.password_too_short": "Пароль должен быть не короче 10 символов.",
+  "auth.setup.password_mismatch": "Пароли не совпадают.",
+  "auth.setup.already_done": "Администратор уже создан. Войдите со своим паролем."
 }

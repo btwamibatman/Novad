@@ -5,7 +5,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    project_name: str = "Document Processing API"
+    project_name: str = "Novad"
     environment: Literal["development", "production"] = "development"
     allowed_hosts: str = "localhost,127.0.0.1,testserver"
     database_url: str = "sqlite:///./documents.db"

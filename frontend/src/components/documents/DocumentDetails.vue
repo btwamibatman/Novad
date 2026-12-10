@@ -69,7 +69,7 @@ const progress = computed(() => {
           <span class="detail-label">{{ t('details.text_quality') }}</span>
           <span>{{ t(`quality.${document.extraction_quality}`) }}</span>
         </div>
-        <div class="detail-row">
+        <div class="detail-row stacked">
           <span class="detail-label">{{ t('details.ai_results') }}</span>
           <span>{{ t(`details.ai_${state}`) }}</span>
         </div>
@@ -77,19 +77,19 @@ const progress = computed(() => {
           <span class="detail-label">{{ t('details.updated') }}</span>
           <span>{{ new Date(document.updated_at).toLocaleString(locale) }}</span>
         </div>
-        <div v-if="document.error_message" class="detail-row">
+        <div v-if="document.error_message" class="detail-row stacked">
           <span class="detail-label">{{ t('details.error') }}</span>
           <span>{{ document.error_message }}</span>
         </div>
-        <div v-if="document.ai_error" class="detail-row">
+        <div v-if="document.ai_error" class="detail-row stacked">
           <span class="detail-label">{{ t('details.ai_error') }}</span>
           <span>{{ document.ai_error }}</span>
         </div>
-        <div v-if="document.content_review_error" class="detail-row">
+        <div v-if="document.content_review_error" class="detail-row stacked">
           <span class="detail-label">{{ t('details.content_review') }}</span>
           <span>{{ document.content_review_error }}</span>
         </div>
-        <div v-if="document.layout_review_error" class="detail-row">
+        <div v-if="document.layout_review_error" class="detail-row stacked">
           <span class="detail-label">{{ t('details.layout_review') }}</span>
           <span>{{ document.layout_review_error }}</span>
         </div>

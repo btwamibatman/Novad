@@ -184,7 +184,7 @@ input[type="radio"] {
 
 .password-toggle {
   flex: 0 0 auto;
-  max-width: 130px;
+  white-space: nowrap;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--surface-2);
@@ -1509,5 +1509,194 @@ body.ai-chat-dragging {
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---- Shared primitives for views that use bare form elements (Cases, Library) ---- */
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* :where() keeps specificity at zero, so .field/.select and component styles still win. */
+:where(main) :where(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea) {
+  min-height: var(--control-height);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--text);
+  padding: 0 11px;
+}
+
+:where(main) :where(textarea) {
+  padding: 10px 11px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+:where(main) :where(input, select, textarea)::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+:where(main) :where(input, select, textarea):focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+:where(main) :where(a:not(.button)) {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+:where(main) :where(a:not(.button)):hover {
+  text-decoration: underline;
+}
+
+.button.danger-text {
+  color: var(--danger);
+}
+
+.button.danger-text:hover:not(:disabled) {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.icon-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Floating chat button: smaller, and leave room so it never covers the end of a page. */
+.ai-chat-toggle {
+  width: 48px;
+  height: 48px;
+  font-size: 14px;
+}
+
+.shell {
+  padding-bottom: 88px;
+}
+
+/* Page frame used by Cases and Library. */
+.page-stack {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.page-stack .panel-body {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+}
+
+.page-stack .panel-body > * {
+  margin: 0;
+}
+
+.page-stack h2 {
+  font-size: 22px;
+  line-height: 1.25;
+}
+
+.page-stack h3 {
+  font-size: 16px;
+  line-height: 1.3;
+}
+
+.page-stack .panel-body > h3 {
+  margin-top: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-soft);
+}
+
+.page-stack .panel-body > h3:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.page-stack .panel-body > .button,
+.page-stack form > .button {
+  justify-self: start;
+}
+
+.page-stack label:not(.visually-hidden, :has(input[type="checkbox"])) {
+  color: var(--text-soft);
+  font-size: var(--font-size-small);
+  font-weight: 600;
+}
+
+.page-stack blockquote {
+  margin: 6px 0 0;
+  padding: 2px 0 2px 12px;
+  border-left: 3px solid var(--border);
+  color: var(--text-soft);
+  font-size: var(--font-size-small);
+}
+
+.page-stack blockquote footer {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* Five nav items no longer fit a phone: let the nav scroll sideways instead of widening the page. */
+@media (max-width: 680px) {
+  .header-start {
+    max-width: 100%;
+  }
+
+  .brand-subtitle {
+    display: none;
+  }
+
+  .main-nav {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .main-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .main-nav a,
+  .main-nav button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+}
+
+/* Detail rows whose value is a sentence: label above, value full width. */
+.detail-row.stacked {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+
+.detail-row.stacked > span:last-child {
+  color: var(--text-soft);
+  line-height: 1.5;
+}
+
+/* Keep document text at a readable line length (about 80 characters) on wide screens. */
+.preview {
+  padding-right: max(14px, calc(100% - 80ch));
+}
+
+@media (max-width: 680px) {
+  .page-stack .panel-body {
+    padding: var(--space-4);
   }
 }

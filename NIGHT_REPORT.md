@@ -94,6 +94,12 @@
    - Передача последних 10 сообщений (`slice(-10)`, в пределах лимита бэкенда `max_length=12`) в `POST /api/library/ask` и `POST /api/cases/{id}/ask`, со сбросом истории при переключении дела.
    - Тесты: Vitest (`chat-history.spec.ts`: 2 passed, `library-api.spec.ts`: 4 passed) + `npm run build` OK.
 
+6. **Предупреждение при скачивании ключа псевдонимизации — сделано**
+   - Файлы: `frontend/src/views/LibraryView.vue`, `frontend/src/i18n/{en,ru}.json`, `frontend/src/__tests__/pseudo-key-warning.spec.ts`
+   - Перед скачиванием ключа отображается явное предупреждение (`role="alert"`) о том, что ключ раскрывает все скрытые персональные данные и его нужно хранить отдельно; скачивание начинается только после подтверждения.
+   - Тесты: Vitest (`pseudo-key-warning.spec.ts`: 1 passed) + `npm run build` OK.
+
+
 
 
 

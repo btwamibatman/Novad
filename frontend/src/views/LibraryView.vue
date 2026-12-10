@@ -23,6 +23,7 @@ const processed = computed(() => store.documents.filter((doc) => doc.status === 
 const pseudoDocumentId = ref<number | null>(null)
 const pseudoBusy = ref(false)
 const pseudo = ref<PseudonymizedDocument | null>(null)
+const confirmKeyDownload = ref(false)
 const restoreText = ref('')
 const restoreKey = ref('')
 const restored = ref('')
@@ -59,6 +60,7 @@ async function ask(): Promise<void> {
 async function createPseudonymizedCopy(): Promise<void> {
   if (pseudoDocumentId.value === null) return
   pseudoBusy.value = true
+  confirmKeyDownload.value = false
   try {
     pseudo.value = await libraryApi.pseudonymize(pseudoDocumentId.value)
     restoreText.value = pseudo.value.text
@@ -70,6 +72,12 @@ async function createPseudonymizedCopy(): Promise<void> {
   } finally {
     pseudoBusy.value = false
   }
+}
+
+function downloadKeyConfirmed(): void {
+  if (!pseudo.value) return
+  confirmKeyDownload.value = false
+  download(`${pseudo.value.filename}.key.json`, JSON.stringify(pseudo.value.mapping, null, 2), 'application/json')
 }
 
 function download(name: string, content: string, type: string): void {
@@ -161,7 +169,14 @@ async function restore(): Promise<void> {
         <template v-if="pseudo">
           <p class="control-help">{{ t('library.pseudo.entities', { count: pseudo.entity_count }) }}</p>
           <button class="button" type="button" @click="download(`${pseudo.filename}.pseudonymized.txt`, pseudo.text, 'text/plain')">{{ t('library.pseudo.download_text') }}</button>
-          <button class="button" type="button" @click="download(`${pseudo.filename}.key.json`, JSON.stringify(pseudo.mapping, null, 2), 'application/json')">{{ t('library.pseudo.download_key') }}</button>
+          <button class="button" type="button" data-testid="request-key-download" @click="confirmKeyDownload = true">{{ t('library.pseudo.download_key') }}</button>
+          <div v-if="confirmKeyDownload" class="key-warning" role="alert">
+            <p>{{ t('library.pseudo.key_warning') }}</p>
+            <div class="inline-actions">
+              <button class="button primary" type="button" data-testid="confirm-key-download" @click="downloadKeyConfirmed">{{ t('library.pseudo.confirm_download_key') }}</button>
+              <button class="button" type="button" @click="confirmKeyDownload = false">{{ t('library.pseudo.cancel_download') }}</button>
+            </div>
+          </div>
         </template>
 
         <h3>{{ t('library.restore.title') }}</h3>

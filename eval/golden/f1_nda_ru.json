@@ -1,0 +1,30 @@
+{
+  "id": "f1_nda_ru",
+  "source": "synthetic",
+  "case": "F1",
+  "language": "ru",
+  "kind": "contract",
+  "tags": [
+    "absent_terms",
+    "date_words"
+  ],
+  "parties": [
+    {
+      "kind": "BIN",
+      "number": "091140096036"
+    },
+    {
+      "kind": "IIN",
+      "number": "010215519936"
+    }
+  ],
+  "terms": [
+    {
+      "key": "contract_date",
+      "value": "2024-05-20",
+      "unit": "",
+      "quote": "20 мая 2024 г."
+    }
+  ],
+  "notes": "Отсутствуют все денежные условия: 1 000 000 — штраф, а не сумма договора; 3 года — не срок оплаты."
+}

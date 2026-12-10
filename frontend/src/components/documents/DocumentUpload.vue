@@ -29,7 +29,7 @@ async function upload(file: File | null): Promise<void> {
     show(t('upload.choose_pdf'), 'error')
     return
   }
-  if (!file.name.toLocaleLowerCase().endsWith('.pdf')) {
+  if (!/\.(pdf|docx)$/.test(file.name.toLocaleLowerCase())) {
     show(t('upload.pdf_only'), 'error')
     return
   }
@@ -71,7 +71,7 @@ function drop(event: DragEvent): void {
             ref="fileInput"
             hidden
             type="file"
-            accept=".pdf,application/pdf"
+            accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
             tabindex="-1"
             @change="updateFile"
           />

@@ -1,0 +1,54 @@
+{
+  "id": "i1_contract_ru",
+  "source": "synthetic",
+  "case": "I",
+  "language": "ru",
+  "kind": "contract",
+  "tags": [
+    "amount_words",
+    "penalty_words"
+  ],
+  "parties": [
+    {
+      "kind": "BIN",
+      "number": "120650039095"
+    },
+    {
+      "kind": "BIN",
+      "number": "151240090837"
+    }
+  ],
+  "terms": [
+    {
+      "key": "contract_date",
+      "value": "2025-04-01",
+      "unit": "",
+      "quote": "1 апреля 2025 г."
+    },
+    {
+      "key": "total_amount",
+      "value": "12400000",
+      "unit": "KZT",
+      "quote": "12 400 000,00 (двенадцать миллионов четыреста тысяч) тенге"
+    },
+    {
+      "key": "payment_term_days",
+      "value": "10",
+      "unit": "days",
+      "quote": "в течение 10 (десяти) рабочих дней"
+    },
+    {
+      "key": "delivery_date",
+      "value": "2025-04-30",
+      "unit": "",
+      "quote": "Срок поставки: до 30.04.2025 включительно"
+    },
+    {
+      "key": "penalty_rate_percent_per_day",
+      "value": "0.1",
+      "unit": "%",
+      "quote": "пеню 0.1 % (одна десятая процента)"
+    }
+  ],
+  "notes": "Ловушка: ограничение 10% рядом с неустойкой."
+}

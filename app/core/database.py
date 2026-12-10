@@ -48,9 +48,10 @@ def create_session() -> Session:
 
 
 def init_db() -> None:
-    from app import models  # noqa: F401
+    """Create missing tables and apply every Alembic migration (safe to run on each start)."""
+    from app.core.migrations import migrate_database
 
-    Base.metadata.create_all(bind=get_engine())
+    migrate_database(get_engine())
 
 
 def get_db() -> Generator[Session, None, None]:

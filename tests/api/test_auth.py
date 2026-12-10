@@ -1,5 +1,6 @@
 from argparse import Namespace
 from datetime import timedelta
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -7,6 +8,7 @@ from sqlalchemy import select
 
 from app import create_user as create_user_cli
 from app import claim_legacy_documents as claim_legacy_cli
+from app.api.routes import auth as auth_routes
 from app.core.config import settings
 from app.core.database import get_db
 from app.crud.user import UserAlreadyExistsError, create_user, get_user_by_username
@@ -218,6 +220,44 @@ def test_login_rate_limit_blocks_repeated_attempts(anonymous_client):
     assert int(response.headers["Retry-After"]) >= 1
 
 
+def test_login_rate_limit_blocks_distributed_attempts_for_same_account(
+    anonymous_client,
+    monkeypatch,
+):
+    del anonymous_client
+    add_user("admin", "correct password")
+    monkeypatch.setattr(auth_routes, "verify_password_or_dummy", lambda *_args: False)
+    clients = []
+    try:
+        for attempt in range(auth_routes.LOGIN_ACCOUNT_LIMIT):
+            browser = TestClient(
+                app,
+                client=(f"198.51.100.{attempt + 1}", 50000),
+            )
+            clients.append(browser)
+            response = browser.post(
+                "/api/auth/login",
+                json={
+                    "username": " ADMIN " if attempt % 2 else "admin",
+                    "password": "wrong password",
+                },
+            )
+            assert response.status_code == 401
+
+        blocked = TestClient(app, client=("203.0.113.1", 50000))
+        clients.append(blocked)
+        response = blocked.post(
+            "/api/auth/login",
+            json={"username": "Admin", "password": "wrong password"},
+        )
+
+        assert response.status_code == 429
+        assert int(response.headers["Retry-After"]) >= 1
+    finally:
+        for browser in clients:
+            browser.close()
+
+
 def test_same_user_can_access_documents_from_a_new_login(client, pdf_document_id):
     app.dependency_overrides[get_db] = override_get_db
     second_browser = TestClient(app)
@@ -242,6 +282,82 @@ def test_expired_login_session_does_not_delete_user_document(client, pdf_documen
         assert db_document is not None
         assert db_document.user_id is not None
         assert db_document.session_id is None
+    finally:
+        db.close()
+
+
+def test_expired_session_cleanup_keeps_file_when_commit_fails(monkeypatch):
+    stored_path = Path(settings.storage_dir) / "legacy.pdf"
+    stored_path.parent.mkdir(parents=True)
+    stored_path.write_bytes(b"legacy document")
+
+    db = TestingSessionLocal()
+    try:
+        legacy_session = UserSession(expires_at=utc_now() - timedelta(seconds=1))
+        db.add(legacy_session)
+        db.flush()
+        db.add(
+            Document(
+                session_id=legacy_session.id,
+                user_id=None,
+                filename="legacy.pdf",
+                stored_filename="legacy.pdf",
+                stored_path=str(stored_path),
+                content_type="application/pdf",
+                size_bytes=stored_path.stat().st_size,
+            )
+        )
+        db.commit()
+
+        def fail_commit():
+            raise RuntimeError("database commit failed")
+
+        monkeypatch.setattr(db, "commit", fail_commit)
+
+        with pytest.raises(RuntimeError, match="database commit failed"):
+            session_crud.cleanup_expired_sessions(db)
+
+        assert stored_path.read_bytes() == b"legacy document"
+    finally:
+        db.rollback()
+        db.close()
+
+
+def test_expired_session_cleanup_continues_after_file_delete_failure(
+    monkeypatch,
+    caplog,
+):
+    db = TestingSessionLocal()
+    try:
+        legacy_session = UserSession(expires_at=utc_now() - timedelta(seconds=1))
+        db.add(legacy_session)
+        db.flush()
+        for name in ("blocked.pdf", "removable.pdf"):
+            db.add(
+                Document(
+                    session_id=legacy_session.id,
+                    user_id=None,
+                    filename=name,
+                    stored_filename=name,
+                    stored_path=name,
+                    content_type="application/pdf",
+                    size_bytes=10,
+                )
+            )
+        db.commit()
+
+        attempted = []
+
+        def remove_file(stored_path):
+            attempted.append(stored_path)
+            if stored_path == "blocked.pdf":
+                raise PermissionError("file is locked")
+
+        monkeypatch.setattr(session_crud, "remove_stored_file", remove_file)
+
+        assert session_crud.cleanup_expired_sessions(db) == 1
+        assert set(attempted) == {"blocked.pdf", "removable.pdf"}
+        assert "Failed to remove an expired session document" in caplog.text
     finally:
         db.close()
 

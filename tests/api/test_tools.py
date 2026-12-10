@@ -45,6 +45,7 @@ def test_low_compression_runs_locally_and_returns_download(client):
 
     download = client.get(f"/api/tools/jobs/{job['id']}/download")
     assert download.status_code == 200
+    assert download.headers["cache-control"] == "private, no-store"
     assert download.content.startswith(b"%PDF-")
 
 
@@ -111,6 +112,26 @@ def test_redaction_accepts_manually_drawn_area(client):
         assert "123456789012" not in document[0].get_text()
 
 
+def test_redaction_rejects_too_many_finding_ids(client):
+    response = client.post(
+        "/api/tools/jobs/1/apply-redaction",
+        json={"finding_ids": [f"finding-{index}" for index in range(501)]},
+    )
+
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["type"] == "too_long"
+
+
+def test_redaction_rejects_oversized_finding_id(client):
+    response = client.post(
+        "/api/tools/jobs/1/apply-redaction",
+        json={"finding_ids": ["f" * 101]},
+    )
+
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["type"] == "string_too_long"
+
+
 def test_pdf_to_word_uses_editable_local_pipeline(client):
     document_id = _upload_private_pdf(client)
     queued = client.post("/api/tools/pdf-to-word", json={"document_id": document_id})
@@ -137,3 +158,29 @@ def test_tool_jobs_are_scoped_to_the_current_user(client, other_client):
     job_id = queued.json()["id"]
     assert other_client.get(f"/api/tools/jobs/{job_id}").status_code == 404
     assert other_client.get(f"/api/tools/jobs/{job_id}/download").status_code == 404
+
+
+def test_tool_job_rolls_back_failed_progress_commit_before_recording_error(
+    client,
+    monkeypatch,
+):
+    document_id = _upload_private_pdf(client)
+    queued = client.post(
+        "/api/tools/compress",
+        json={"document_id": document_id, "mode": "low"},
+    )
+
+    def fail_during_progress(source, destination, mode, progress):
+        progress(None, "invalid-progress")
+
+    monkeypatch.setattr(
+        "app.services.tool_jobs.document_tools.compress_pdf",
+        fail_during_progress,
+    )
+    _run_tools()
+
+    job = client.get(f"/api/tools/jobs/{queued.json()['id']}").json()
+    assert job["status"] == "failed"
+    assert job["stage"] == "failed"
+    assert job["progress"] == 1
+    assert "NOT NULL constraint failed" in job["error_message"]

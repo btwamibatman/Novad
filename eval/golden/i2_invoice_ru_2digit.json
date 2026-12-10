@@ -1,0 +1,41 @@
+{
+  "id": "i2_invoice_ru_2digit",
+  "source": "synthetic",
+  "case": "I",
+  "language": "ru",
+  "kind": "invoice",
+  "tags": [
+    "two_digit_year"
+  ],
+  "parties": [
+    {
+      "kind": "BIN",
+      "number": "120650039095"
+    },
+    {
+      "kind": "BIN",
+      "number": "151240090837"
+    }
+  ],
+  "terms": [
+    {
+      "key": "contract_date",
+      "value": "2025-04-01",
+      "unit": "",
+      "quote": "Договор: № ОБ-25/04 от 01.04.25"
+    },
+    {
+      "key": "total_amount",
+      "value": "12400000",
+      "unit": "KZT",
+      "quote": "Итого: 12 400 000,00"
+    },
+    {
+      "key": "due_date",
+      "value": "2025-04-16",
+      "unit": "",
+      "quote": "Оплатить до 16.04.25"
+    }
+  ],
+  "notes": "Двузначный год в датах."
+}

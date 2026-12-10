@@ -48,7 +48,7 @@ describe('login accessibility and language', () => {
     expect(wrapper.get('[role="alert"]').text()).toBe('Invalid username or password.')
     expect(wrapper.get('input[name="password"]').attributes('aria-describedby')).toBe('login-error')
 
-    await wrapper.findAll('.language-button')[1]!.trigger('click')
+    await wrapper.get('.language-button[lang="ru"]').trigger('click')
     expect(wrapper.get('[role="alert"]').text()).toBe('Неверное имя пользователя или пароль.')
     expect(wrapper.get('.password-toggle').text()).toBe('Показать пароль')
     expect(wrapper.get('.auth-eyebrow').text()).toBe('Консоль документов')

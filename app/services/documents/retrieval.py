@@ -30,7 +30,48 @@ def _cosine(left, right) -> float:
     return sum(x * y for x, y in zip(left, right)) / divisor if divisor else 0.0
 
 
-def retrieve(chunks: list[ChunkLike], question: str, *, top_k: int = 5) -> RetrievalResult:
+def _select_diverse(
+    ranked: list[int],
+    chunks: list[ChunkLike],
+    top_k: int,
+    max_per_document: int | None,
+    lexical: list[float],
+    method: str,
+) -> list[ChunkLike]:
+    if not max_per_document:
+        return [chunks[i] for i in ranked[:top_k]]
+    selected: list[int] = []
+    selected_set: set[int] = set()
+    per_doc: Counter[int] = Counter()
+    for i in ranked:
+        if len(selected) >= top_k:
+            break
+        if method == "bm25" and lexical[i] <= 0:
+            break
+        doc_id = getattr(chunks[i], "document_id", None)
+        if doc_id is not None and per_doc[doc_id] >= max_per_document:
+            continue
+        selected.append(i)
+        selected_set.add(i)
+        if doc_id is not None:
+            per_doc[doc_id] += 1
+    if len(selected) < top_k:
+        for i in ranked:
+            if len(selected) >= top_k:
+                break
+            if i not in selected_set:
+                selected.append(i)
+                selected_set.add(i)
+    return [chunks[i] for i in selected]
+
+
+def retrieve(
+    chunks: list[ChunkLike],
+    question: str,
+    *,
+    top_k: int = 5,
+    max_per_document: int | None = None,
+) -> RetrievalResult:
     if not chunks:
         return RetrievalResult([], "bm25", [])
     # Ranking cannot change the selected context when every chunk fits.
@@ -87,7 +128,8 @@ def retrieve(chunks: list[ChunkLike], question: str, *, top_k: int = 5) -> Retri
             method = "hybrid"
         except AIProviderError:
             limitations.append("Смысловой поиск недоступен; использован поиск по словам.")
+    chosen = _select_diverse(ranked, chunks, top_k, max_per_document, lexical, method)
     return RetrievalResult(
-        sorted([chunks[i] for i in ranked[:top_k]], key=lambda c: c.chunk_index),
+        sorted(chosen, key=lambda c: c.chunk_index),
         method, limitations,
     )

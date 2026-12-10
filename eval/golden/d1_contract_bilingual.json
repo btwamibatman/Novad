@@ -1,0 +1,54 @@
+{
+  "id": "d1_contract_bilingual",
+  "source": "synthetic",
+  "case": "D",
+  "language": "kk+ru",
+  "kind": "contract",
+  "tags": [
+    "bilingual",
+    "amount_words"
+  ],
+  "parties": [
+    {
+      "kind": "BIN",
+      "number": "200240060913"
+    },
+    {
+      "kind": "BIN",
+      "number": "080750001666"
+    }
+  ],
+  "terms": [
+    {
+      "key": "contract_date",
+      "value": "2024-06-10",
+      "unit": "",
+      "quote": "10.06.2024 г."
+    },
+    {
+      "key": "total_amount",
+      "value": "3600000",
+      "unit": "KZT",
+      "quote": "3 600 000 (три миллиона шестьсот тысяч) тенге"
+    },
+    {
+      "key": "payment_term_days",
+      "value": "20",
+      "unit": "days",
+      "quote": "в течение 20 (двадцати) календарных дней"
+    },
+    {
+      "key": "delivery_date",
+      "value": "2024-07-01",
+      "unit": "",
+      "quote": "до 1 июля 2024 года"
+    },
+    {
+      "key": "penalty_rate_percent_per_day",
+      "value": "0.1",
+      "unit": "%",
+      "quote": "пеню в размере 0,1% от неоплаченной суммы"
+    }
+  ],
+  "notes": "Двуязычный текст: каждое условие дважды; любая цитата из kk или ru части верна."
+}

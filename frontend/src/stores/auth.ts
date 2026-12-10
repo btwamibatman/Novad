@@ -33,11 +33,12 @@ export const useAuthStore = defineStore('auth', {
         this.loginMessageKey = null
         return this.session
       } catch (error) {
-        this.session = null
-        this.status = 'anonymous'
         if (error instanceof ApiError && error.status === 401) {
+          this.session = null
+          this.status = 'anonymous'
           return null
         }
+        this.status = this.session ? 'authenticated' : 'anonymous'
         throw error
       }
     },
@@ -47,6 +48,19 @@ export const useAuthStore = defineStore('auth', {
       this.loginMessageKey = null
       try {
         this.session = await authApi.login(payload)
+        this.status = 'authenticated'
+      } catch (error) {
+        this.session = null
+        this.status = 'anonymous'
+        throw error
+      }
+    },
+
+    async setup(payload: LoginRequest): Promise<void> {
+      this.status = 'checking'
+      this.loginMessageKey = null
+      try {
+        this.session = await authApi.setup(payload)
         this.status = 'authenticated'
       } catch (error) {
         this.session = null

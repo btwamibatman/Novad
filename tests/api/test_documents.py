@@ -16,7 +16,7 @@ from app.services import text_analysis
 from app.services.ai import content_review as ai_content_review
 from app.services.ai import layout_review as ai_layout_review
 from app.services.ai import summary as ai_summary
-from app.services.file_storage import resolve_stored_path
+from app.services.file_storage import resolve_content_type, resolve_stored_path
 from tests.helpers.pdf import (
     make_pdf_with_text,
     make_pdf_with_text_and_blank_pages,
@@ -126,7 +126,7 @@ def test_reject_non_pdf_upload(client):
     )
 
     assert response.status_code == 415
-    assert response.json()["detail"] == "Only PDF files are supported"
+    assert response.json()["detail"] == "Only PDF and DOCX files are supported"
 
 
 def test_reject_pdf_extension_with_non_pdf_content(client):
@@ -211,6 +211,21 @@ def test_upload_pdf_with_charset_content_type(client):
     assert response.json()["content_type"] == "application/pdf"
 
 
+def test_upload_preserves_extension_when_long_filename_is_truncated(client):
+    response = upload_pdf(client, filename=f"{'a' * 300}.pdf")
+
+    assert response.status_code == 201
+    assert response.json()["filename"] == f"{'a' * 251}.pdf"
+
+
+@pytest.mark.parametrize(
+    "content_type",
+    ["Application/PDF", "APPLICATION/PDF; Charset=binary"],
+)
+def test_pdf_content_type_is_case_insensitive(content_type):
+    assert resolve_content_type("sample.PDF", content_type) == "application/pdf"
+
+
 def test_resolve_stored_path_does_not_duplicate_storage_dir(tmp_path, monkeypatch):
     relative_storage_dir = Path(os.path.relpath(tmp_path / "storage" / "uploads", Path.cwd()))
     monkeypatch.setattr(settings, "storage_dir", str(relative_storage_dir))
@@ -219,6 +234,37 @@ def test_resolve_stored_path_does_not_duplicate_storage_dir(tmp_path, monkeypatc
     stored_path.write_bytes(b"pdf")
 
     assert resolve_stored_path(str(stored_path)) == stored_path
+
+
+def test_resolve_stored_path_ignores_same_named_file_in_working_directory(
+    tmp_path, monkeypatch
+):
+    storage_dir = tmp_path / "uploads"
+    working_dir = tmp_path / "working"
+    storage_dir.mkdir()
+    working_dir.mkdir()
+    (working_dir / "sample.pdf").write_bytes(b"unrelated")
+    monkeypatch.chdir(working_dir)
+    monkeypatch.setattr(settings, "storage_dir", str(storage_dir))
+
+    assert resolve_stored_path("sample.pdf") == storage_dir / "sample.pdf"
+
+
+@pytest.mark.parametrize("stored_path", ["../outside.pdf", "/tmp/outside.pdf"])
+def test_resolve_stored_path_rejects_paths_outside_storage(stored_path):
+    with pytest.raises(ValueError, match="within the configured storage directory"):
+        resolve_stored_path(stored_path)
+
+
+def test_resolve_stored_path_rejects_symlinks_outside_storage(tmp_path):
+    storage_dir = Path(settings.storage_dir)
+    storage_dir.mkdir(parents=True, exist_ok=True)
+    outside = tmp_path / "outside.pdf"
+    outside.write_bytes(b"private")
+    (storage_dir / "linked.pdf").symlink_to(outside)
+
+    with pytest.raises(ValueError, match="within the configured storage directory"):
+        resolve_stored_path("linked.pdf")
 
 
 def test_list_and_get_document(client, pdf_document_id):
@@ -354,7 +400,9 @@ def test_failed_analysis_job_can_be_retried(
     failed = client.get(f"/api/documents/{pdf_document_id}").json()
     assert failed["status"] == "failed"
     assert failed["error_message"] == "temporary OCR failure"
-    assert client.get(f"/api/documents/{pdf_document_id}/download").status_code == 200
+    download = client.get(f"/api/documents/{pdf_document_id}/download")
+    assert download.status_code == 200
+    assert download.headers["cache-control"] == "private, no-store"
 
     retry = client.post(f"/api/documents/{pdf_document_id}/analyze")
     analysis_runner()
@@ -362,6 +410,33 @@ def test_failed_analysis_job_can_be_retried(
     assert retry.status_code == 202
     assert calls == 2
     assert client.get(f"/api/documents/{pdf_document_id}").json()["status"] == "processed"
+
+
+def test_analysis_job_rolls_back_failed_progress_commit_before_recording_error(
+    client,
+    pdf_document_id,
+    analysis_runner,
+    monkeypatch,
+):
+    def fail_during_progress(document, progress_callback=None):
+        progress_callback(1, {1}, "invalid-progress")
+
+    monkeypatch.setattr(
+        "app.services.analysis_jobs.extract_text_pages",
+        fail_during_progress,
+    )
+    analysis_runner()
+
+    document = client.get(f"/api/documents/{pdf_document_id}").json()
+    assert document["status"] == "failed"
+    assert document["analysis_progress"] == {}
+    assert "not JSON serializable" in document["error_message"]
+    with TestingSessionLocal() as db:
+        job = db.scalar(
+            select(AnalysisJob).where(AnalysisJob.document_id == pdf_document_id)
+        )
+        assert job.status == "failed"
+        assert "not JSON serializable" in job.error_message
 
 
 # Summaries and document questions
@@ -691,6 +766,33 @@ def test_content_review_reports_synchronous_size_limit(
 
 
 # Layout review and external image consent
+
+
+def test_local_layout_review_does_not_record_external_consent(
+    client, pdf_document_id, monkeypatch
+):
+    monkeypatch.setattr(settings, "ai_provider", "ollama")
+    monkeypatch.setattr(
+        ai_layout_review,
+        "review_pdf_layout",
+        lambda _path: ai_layout_review.LayoutReviewResult(
+            text="The local visual review completed.",
+            model="local-test-model",
+            total_pages=1,
+            reviewed_pages=[1],
+            dpi=150,
+            complete=True,
+        ),
+    )
+
+    response = client.post(
+        f"/api/documents/{pdf_document_id}/layout-review"
+    )
+
+    assert response.status_code == 200
+    meta = response.json()["layout_review_meta"]
+    assert meta["external_processing"] is False
+    assert meta["external_image_processing_consent"] is False
 
 
 def test_layout_review_does_not_require_text_analysis(client, pdf_document_id, monkeypatch):

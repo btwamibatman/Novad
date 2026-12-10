@@ -55,35 +55,35 @@ Implementation details: [hybrid retrieval](app/services/documents/retrieval.py),
 
 ## Quick start
 
-Use Docker Desktop, Docker Compose v2 with `!reset` support, and a running host Ollama instance for local AI. The commands below use PowerShell and assume a **new, empty database**.
+You need [Docker Desktop](https://www.docker.com/products/docker-desktop/). For AI features also install [Ollama](https://ollama.com) on the same computer (optional: upload, OCR, contract check and cases work without it).
 
 ```powershell
 git clone https://github.com/btwamibatman/Novad.git
 cd Novad
-Copy-Item .env.example .env
+powershell -ExecutionPolicy Bypass -File install.ps1
 ```
 
-Review `.env`: choose database credentials and update `DATABASE_URL` to match. Keep `AI_PROVIDER=ollama`; no Gemini key is needed. Follow the [host Ollama configuration](docs/development.md#2-prepare-local-ai), then download the models:
+The script starts Docker if needed, creates `.env` with a random database password, builds and starts Novad and opens **[localhost:8000](http://localhost:8000)**. On the first visit you create the administrator account in the browser. The first build downloads OCR/NER models (10–20 minutes). Run the same script again to update: settings, database and documents are kept, and the database schema is migrated automatically on start.
+
+For local AI:
 
 ```powershell
 ollama pull qwen3.5:4b
 ollama pull qwen3-embedding:0.6b
 ```
 
-Build, initialize the database, and create your sign-in account:
+Novad is reachable only from this computer by default. To open it to the office network set `NOVAD_BIND=0.0.0.0` (and use HTTPS, see [configuration](docs/configuration.md)).
+
+**Backups.** Everything (database and stored documents) goes into one portable archive:
 
 ```powershell
-docker compose up -d db
-docker compose build api
-docker compose run --rm api python -c "from app.core.database import init_db; init_db()"
-docker compose run --rm api alembic upgrade head
-docker compose run --rm api python -m app.create_user admin
-docker compose up -d
+docker compose exec api python -m app.backup create backups/novad.zip    # writes ./backups/novad.zip
+docker compose exec api python -m app.backup restore backups/novad.zip   # into a fresh, empty installation
 ```
 
-The first build downloads OCR/NER dependencies. User creation prompts for a password. Open **[localhost:8000](http://localhost:8000)** and sign in; API documentation is at **[/docs](http://localhost:8000/docs)**. Keep the worker running for uploads and tool jobs to finish.
+The archive contains client documents in plain form: keep it on an encrypted disk.
 
-For existing databases, host development, service logs, stopping services, and the bundled frontend, see the [setup guide](docs/development.md). See [configuration](docs/configuration.md) for limits, model settings, and provider consent.
+Documents can be uploaded as PDF or Word (DOCX, converted to PDF on upload). For host development, logs and manual setup without the script see the [setup guide](docs/development.md); limits and model settings are in [configuration](docs/configuration.md).
 
 ## Processing boundaries
 

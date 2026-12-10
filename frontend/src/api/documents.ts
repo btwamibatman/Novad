@@ -3,6 +3,7 @@ import type {
   AIChatRequest,
   AIChatResponse,
   ContentReviewMode,
+  ContractReview,
   DocumentRead,
 } from '@/types/document'
 
@@ -55,6 +56,10 @@ export const documentsApi = {
       body: JSON.stringify(payload),
       signal,
     })
+  },
+
+  checkContract(documentId: number): Promise<ContractReview> {
+    return requestJson(`/api/documents/${documentId}/review`)
   },
 
   remove(documentId: number): Promise<void> {

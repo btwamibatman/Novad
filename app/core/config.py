@@ -5,18 +5,18 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    project_name: str = "Document Processing API"
+    project_name: str = "Novad"
     environment: Literal["development", "production"] = "development"
     allowed_hosts: str = "localhost,127.0.0.1,testserver"
     database_url: str = "sqlite:///./documents.db"
     storage_dir: str = "storage/uploads"
-    max_upload_size_bytes: int = 50 * 1024 * 1024
-    max_request_size_bytes: int = 55 * 1024 * 1024
-    max_pdf_pages: int = 40
+    max_upload_size_bytes: int = 200 * 1024 * 1024  # a 300-page scan is ~100-150 MB
+    max_request_size_bytes: int = 210 * 1024 * 1024
+    max_pdf_pages: int = 500  # OCR ~2 s per scanned page in the worker (scripts/benchmark_large_pdf.py)
     session_cookie_name: str = "document_session"
-    session_ttl_minutes: int = 15
+    session_ttl_minutes: int = 120  # sliding: every request extends it
     session_cleanup_interval_seconds: int = 900
-    session_storage_quota_bytes: int = 500 * 1024 * 1024
+    session_storage_quota_bytes: int = 5 * 1024 * 1024 * 1024
     ai_provider: str = "ollama"
     ollama_base_url: str = "http://localhost:11434"
     ollama_model: str = "qwen3.5:4b"
@@ -98,6 +98,14 @@ class Settings(BaseSettings):
             )
         if self.max_pdf_pages <= 0:
             raise ValueError("MAX_PDF_PAGES must be greater than zero")
+        if self.session_ttl_minutes <= 0:
+            raise ValueError("SESSION_TTL_MINUTES must be greater than zero")
+        if self.session_cleanup_interval_seconds <= 0:
+            raise ValueError(
+                "SESSION_CLEANUP_INTERVAL_SECONDS must be greater than zero"
+            )
+        if self.session_storage_quota_bytes <= 0:
+            raise ValueError("SESSION_STORAGE_QUOTA_BYTES must be greater than zero")
         if self.ocr_render_dpi <= 0:
             raise ValueError("OCR_RENDER_DPI must be greater than zero")
         if self.ocr_min_render_dpi <= 0 or self.ocr_min_render_dpi > self.ocr_render_dpi:
@@ -108,6 +116,19 @@ class Settings(BaseSettings):
             raise ValueError("OCR_MAX_PIXELS_PER_PAGE must be greater than zero")
         if self.ocr_page_timeout_seconds <= 0:
             raise ValueError("OCR_PAGE_TIMEOUT_SECONDS must be greater than zero")
+        for name, value in (
+            ("OCR_MIN_MEAN_CONFIDENCE", self.ocr_min_mean_confidence),
+            ("OCR_HIGH_CONFIDENCE", self.ocr_high_confidence),
+            ("OCR_LOW_WORD_CONFIDENCE", self.ocr_low_word_confidence),
+        ):
+            if not 0 <= value <= 100:
+                raise ValueError(f"{name} must be between 0 and 100")
+        for name, value in (
+            ("OCR_MAX_LOW_CONFIDENCE_RATIO", self.ocr_max_low_confidence_ratio),
+            ("OCR_CANDIDATE_SIMILARITY", self.ocr_candidate_similarity),
+        ):
+            if not 0 <= value <= 1:
+                raise ValueError(f"{name} must be between 0 and 1")
         if self.analysis_worker_poll_seconds <= 0:
             raise ValueError("ANALYSIS_WORKER_POLL_SECONDS must be greater than zero")
         if self.ai_job_max_attempts <= 0:

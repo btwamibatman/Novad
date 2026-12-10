@@ -1,0 +1,55 @@
+{
+  "id": "g1_contract_kk_long",
+  "source": "synthetic",
+  "case": "G",
+  "language": "kk",
+  "kind": "contract",
+  "tags": [
+    "long",
+    "date_words",
+    "amount_words"
+  ],
+  "parties": [
+    {
+      "kind": "BIN",
+      "number": "080750001666"
+    },
+    {
+      "kind": "BIN",
+      "number": "110340018154"
+    }
+  ],
+  "terms": [
+    {
+      "key": "contract_date",
+      "value": "2024-06-05",
+      "unit": "",
+      "quote": "05.06.2024 ж."
+    },
+    {
+      "key": "total_amount",
+      "value": "5750000",
+      "unit": "KZT",
+      "quote": "5 750 000 (бес миллион жеті жүз елу мың) теңгені"
+    },
+    {
+      "key": "payment_term_days",
+      "value": "45",
+      "unit": "days",
+      "quote": "45 (қырық бес) күнтізбелік күн ішінде"
+    },
+    {
+      "key": "delivery_date",
+      "value": "2024-08-15",
+      "unit": "",
+      "quote": "Жеткізу мерзімі – 2024 жылғы 15 тамыз"
+    },
+    {
+      "key": "penalty_rate_percent_per_day",
+      "value": "0.2",
+      "unit": "%",
+      "quote": "Тауар құнының 0,2% мөлшерінде тұрақсыздық айыбын"
+    }
+  ],
+  "notes": "Длинный kk документ; неустойка во втором батче. Ловушки: 250 тонн, 10% штраф, сроки 3/5/10/15/20 дней в типовых разделах."
+}

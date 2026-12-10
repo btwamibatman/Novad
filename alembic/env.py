@@ -9,8 +9,10 @@ from app.core.database import Base
 
 config = context.config
 config.set_main_option("sqlalchemy.url", settings.database_url)
+# app.core.migrations passes its own connection; then the app's logging must stay as it is
+external_connection = config.attributes.get("connection")
 
-if config.config_file_name is not None:
+if config.config_file_name is not None and external_connection is None:
     fileConfig(config.config_file_name)
 
 target_metadata = Base.metadata
@@ -29,6 +31,12 @@ def run_migrations_offline() -> None:
 
 
 def run_migrations_online() -> None:
+    if external_connection is not None:
+        context.configure(connection=external_connection, target_metadata=target_metadata)
+        with context.begin_transaction():
+            context.run_migrations()
+        return
+
     connectable = engine_from_config(
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",

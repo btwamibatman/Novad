@@ -1,0 +1,42 @@
+{
+  "id": "a2_addendum_ru",
+  "source": "synthetic",
+  "case": "A",
+  "language": "ru",
+  "kind": "addendum",
+  "tags": [
+    "date_words",
+    "amount_words"
+  ],
+  "parties": [
+    {
+      "kind": "BIN",
+      "number": "040540052601"
+    },
+    {
+      "kind": "BIN",
+      "number": "110340018154"
+    }
+  ],
+  "terms": [
+    {
+      "key": "contract_date",
+      "value": "2024-03-15",
+      "unit": "",
+      "quote": "к Договору поставки № 12/03-П от 15.03.2024 г."
+    },
+    {
+      "key": "total_amount",
+      "value": "1250000",
+      "unit": "KZT",
+      "quote": "1 250 000 (один миллион двести пятьдесят тысяч) тенге"
+    },
+    {
+      "key": "delivery_date",
+      "value": "2024-04-20",
+      "unit": "",
+      "quote": "не позднее 20 апреля 2024 года"
+    }
+  ],
+  "notes": "Ловушка: дата допсоглашения 28.03.2024 — не дата договора."
+}

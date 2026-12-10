@@ -1,0 +1,41 @@
+{
+  "id": "d2_invoice_ru",
+  "source": "synthetic",
+  "case": "D",
+  "language": "ru",
+  "kind": "invoice",
+  "tags": [
+    "date_words"
+  ],
+  "parties": [
+    {
+      "kind": "BIN",
+      "number": "200240060913"
+    },
+    {
+      "kind": "BIN",
+      "number": "080750001666"
+    }
+  ],
+  "terms": [
+    {
+      "key": "contract_date",
+      "value": "2024-06-10",
+      "unit": "",
+      "quote": "Договор поставки № 2024/118 от 10.06.2024"
+    },
+    {
+      "key": "total_amount",
+      "value": "3600000",
+      "unit": "KZT",
+      "quote": "Итого к оплате: 3 600 000,00 KZT"
+    },
+    {
+      "key": "due_date",
+      "value": "2024-07-23",
+      "unit": "",
+      "quote": "Срок оплаты: до 23.07.2024"
+    }
+  ],
+  "notes": "Без противоречий по сумме: проверка ложных противоречий из-за валюты (теңге/тенге/KZT)."
+}

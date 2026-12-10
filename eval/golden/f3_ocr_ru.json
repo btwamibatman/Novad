@@ -1,0 +1,42 @@
+{
+  "id": "f3_ocr_ru",
+  "source": "synthetic",
+  "case": "F3",
+  "language": "ru",
+  "kind": "contract",
+  "tags": [
+    "ocr_noise",
+    "absent_terms"
+  ],
+  "parties": [
+    {
+      "kind": "BIN",
+      "number": "200240060913"
+    },
+    {
+      "kind": "BIN",
+      "number": "040540052601"
+    }
+  ],
+  "terms": [
+    {
+      "key": "contract_date",
+      "value": "2024-09-16",
+      "unit": "",
+      "quote": "от 16.09.2024"
+    },
+    {
+      "key": "total_amount",
+      "value": "540000",
+      "unit": "KZT",
+      "quote": "540 000 (пятьсот copок тысяч) тенге"
+    },
+    {
+      "key": "penalty_rate_percent_per_day",
+      "value": "0.2",
+      "unit": "%",
+      "quote": "пеню О,2% от стоимости товара"
+    }
+  ],
+  "notes": "OCR-шум: латиница в словах, «О,2%» с кириллической О (значение не проверяемо цитатой), БИН с пробелами (детектор его не видит). delivery_date отсутствует (14 дней от оплаты)."
+}

@@ -1,0 +1,10 @@
+[
+  {
+    "code": "invalid_identifier",
+    "params": {
+      "label": "БИН",
+      "number": "050640001207",
+      "reason": "checksum"
+    }
+  }
+]

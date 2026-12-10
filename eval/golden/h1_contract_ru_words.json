@@ -1,0 +1,49 @@
+{
+  "id": "h1_contract_ru_words",
+  "source": "synthetic",
+  "case": "H",
+  "language": "ru",
+  "kind": "contract",
+  "tags": [
+    "amount_words_only",
+    "date_words",
+    "iin"
+  ],
+  "parties": [
+    {
+      "kind": "BIN",
+      "number": "091140096036"
+    },
+    {
+      "kind": "IIN",
+      "number": "010215519936"
+    }
+  ],
+  "terms": [
+    {
+      "key": "contract_date",
+      "value": "2024-10-03",
+      "unit": "",
+      "quote": "3 октября 2024 г."
+    },
+    {
+      "key": "total_amount",
+      "value": "300000",
+      "unit": "KZT",
+      "quote": "составляет триста тысяч тенге"
+    },
+    {
+      "key": "payment_term_days",
+      "value": "30",
+      "unit": "days",
+      "quote": "в течение тридцати дней"
+    },
+    {
+      "key": "due_date",
+      "value": "2024-12-31",
+      "unit": "",
+      "quote": "Срок оказания услуг — до 31.12.2024"
+    }
+  ],
+  "notes": "Сумма и срок только прописью: цифровая проверка значения в цитате не сработает."
+}

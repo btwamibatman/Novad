@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 from hashlib import sha256
+import logging
 from secrets import token_urlsafe
 
 from sqlalchemy import delete, select, update
@@ -13,6 +14,9 @@ from app.models.document_chunk import DocumentChunk
 from app.models.session import UserSession
 from app.models._utils import utc_now
 from app.services.file_storage import remove_stored_file
+
+
+logger = logging.getLogger(__name__)
 
 
 def _as_aware(value: datetime) -> datetime:
@@ -83,9 +87,6 @@ def cleanup_expired_sessions(db: DbSession) -> int:
         Document.user_id.is_(None),
     )
     stored_paths = list(db.scalars(select(Document.stored_path).where(*legacy_filter)).all())
-    for stored_path in stored_paths:
-        remove_stored_file(stored_path)
-
     document_ids = list(
         db.scalars(select(Document.id).where(*legacy_filter)).all()
     )
@@ -99,4 +100,12 @@ def cleanup_expired_sessions(db: DbSession) -> int:
     )
     db.execute(delete(UserSession).where(UserSession.id.in_(expired_ids)))
     db.commit()
+    for stored_path in stored_paths:
+        try:
+            remove_stored_file(stored_path)
+        except OSError:
+            logger.exception(
+                "Failed to remove an expired session document",
+                extra={"stored_path": stored_path},
+            )
     return len(expired_ids)

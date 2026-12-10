@@ -1,0 +1,37 @@
+{
+  "id": "f2_invoice_ru",
+  "source": "synthetic",
+  "case": "F2",
+  "language": "ru",
+  "kind": "invoice",
+  "tags": [
+    "iso_date",
+    "amount_format",
+    "absent_terms"
+  ],
+  "parties": [
+    {
+      "kind": "IIN",
+      "number": "771130394821"
+    },
+    {
+      "kind": "BIN",
+      "number": "080750001666"
+    }
+  ],
+  "terms": [
+    {
+      "key": "total_amount",
+      "value": "87500",
+      "unit": "KZT",
+      "quote": "Итого к оплате: 87 500.00 KZT"
+    },
+    {
+      "key": "payment_term_days",
+      "value": "5",
+      "unit": "days",
+      "quote": "Срок оплаты: 5 банковских дней"
+    }
+  ],
+  "notes": "Нет ссылки на договор: дата счета 2024-11-05 — не дата договора."
+}

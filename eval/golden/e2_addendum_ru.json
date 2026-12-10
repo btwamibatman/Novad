@@ -1,0 +1,36 @@
+{
+  "id": "e2_addendum_ru",
+  "source": "synthetic",
+  "case": "E",
+  "language": "ru",
+  "kind": "addendum",
+  "tags": [
+    "iin",
+    "contradiction"
+  ],
+  "parties": [
+    {
+      "kind": "IIN",
+      "number": "850312408242"
+    },
+    {
+      "kind": "IIN",
+      "number": "900722562819"
+    }
+  ],
+  "terms": [
+    {
+      "key": "contract_date",
+      "value": "2023-09-01",
+      "unit": "",
+      "quote": "к договору аренды нежилого помещения № 3 от 01.09.2023 г."
+    },
+    {
+      "key": "penalty_rate_percent_per_day",
+      "value": "1",
+      "unit": "%",
+      "quote": "пеню 1% (один процент) от суммы долга за каждый день просрочки"
+    }
+  ],
+  "notes": "Противоречие: пеня 1% против 0,5%. Ловушки: 380 000 в месяц не общая сумма; 01.02.2024 не срок."
+}

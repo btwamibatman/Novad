@@ -1,0 +1,39 @@
+{
+  "id": "c2_addendum_ru",
+  "source": "synthetic",
+  "case": "C",
+  "language": "ru",
+  "kind": "addendum",
+  "tags": [],
+  "parties": [
+    {
+      "kind": "BIN",
+      "number": "120650039095"
+    },
+    {
+      "kind": "BIN",
+      "number": "151240090837"
+    }
+  ],
+  "terms": [
+    {
+      "key": "contract_date",
+      "value": "2024-07-02",
+      "unit": "",
+      "quote": "к Договору подряда № 47-СМР от 02.07.2024"
+    },
+    {
+      "key": "payment_term_days",
+      "value": "20",
+      "unit": "days",
+      "quote": "в течение 20 (двадцати) банковских дней"
+    },
+    {
+      "key": "due_date",
+      "value": "2024-12-20",
+      "unit": "",
+      "quote": "продлить до 20.12.2024"
+    }
+  ],
+  "notes": "Ловушка: дата допсоглашения 15.09.2024; цена не указана — total_amount отсутствует."
+}

@@ -1,0 +1,35 @@
+{
+  "id": "a3_act_ru",
+  "source": "synthetic",
+  "case": "A",
+  "language": "ru",
+  "kind": "act",
+  "tags": [
+    "table"
+  ],
+  "parties": [
+    {
+      "kind": "BIN",
+      "number": "040540052601"
+    },
+    {
+      "kind": "BIN",
+      "number": "110340018154"
+    }
+  ],
+  "terms": [
+    {
+      "key": "contract_date",
+      "value": "2024-03-15",
+      "unit": "",
+      "quote": "По Договору поставки № 12/03-П от 15 марта 2024 года"
+    },
+    {
+      "key": "total_amount",
+      "value": "1250000",
+      "unit": "KZT",
+      "quote": "| Итого: |   |   |   | 1 250 000,00 |"
+    }
+  ],
+  "notes": "Ловушки: цена за тонну 62 500, НДС 133 928,57, дата акта 22.04.2024."
+}

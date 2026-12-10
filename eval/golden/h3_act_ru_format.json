@@ -1,0 +1,36 @@
+{
+  "id": "h3_act_ru_format",
+  "source": "synthetic",
+  "case": "H",
+  "language": "ru",
+  "kind": "act",
+  "tags": [
+    "amount_format",
+    "date_words"
+  ],
+  "parties": [
+    {
+      "kind": "IIN",
+      "number": "010215519936"
+    },
+    {
+      "kind": "BIN",
+      "number": "091140096036"
+    }
+  ],
+  "terms": [
+    {
+      "key": "contract_date",
+      "value": "2024-10-03",
+      "unit": "",
+      "quote": "Договор № 15 от «03» октября 2024 г."
+    },
+    {
+      "key": "total_amount",
+      "value": "300000",
+      "unit": "KZT",
+      "quote": "Общая стоимость оказанных услуг: 300000 тг."
+    }
+  ],
+  "notes": "Сумма без разделителей; дата подписания акта — не срок."
+}

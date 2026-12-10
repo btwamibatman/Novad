@@ -1,0 +1,42 @@
+{
+  "id": "b3_invoice_kk",
+  "source": "synthetic",
+  "case": "B",
+  "language": "kk",
+  "kind": "invoice",
+  "tags": [
+    "contradiction",
+    "date_words"
+  ],
+  "parties": [
+    {
+      "kind": "BIN",
+      "number": "190940013185"
+    },
+    {
+      "kind": "BIN",
+      "number": "091140096036"
+    }
+  ],
+  "terms": [
+    {
+      "key": "contract_date",
+      "value": "2024-02-05",
+      "unit": "",
+      "quote": "Негіздеме: 05.02.2024 ж. № 05-Қ шарт"
+    },
+    {
+      "key": "total_amount",
+      "value": "2600000",
+      "unit": "KZT",
+      "quote": "Төлеуге барлығы: 2 600 000,00 теңге"
+    },
+    {
+      "key": "due_date",
+      "value": "2024-10-22",
+      "unit": "",
+      "quote": "2024 жылғы 22 қазанға дейін"
+    }
+  ],
+  "notes": "Противоречие: сумма счета 2 600 000 против 2 400 000 в договоре и акте."
+}

@@ -10,6 +10,18 @@ export const authApi = {
     })
   },
 
+  setupStatus(): Promise<{ needed: boolean }> {
+    return requestJson('/api/auth/setup')
+  },
+
+  setup(payload: LoginRequest): Promise<AuthSession> {
+    return requestJson('/api/auth/setup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    })
+  },
+
   me(): Promise<AuthSession> {
     return requestJson('/api/auth/me')
   },

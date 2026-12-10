@@ -11,8 +11,8 @@
 | `DATABASE_URL`, `POSTGRES_*` | PostgreSQL connection and container initialization. Keep credentials and database name consistent; `db` is the Compose hostname. |
 | `STORAGE_DIR` | `storage/uploads`; must be accessible to both API and worker. |
 | `ALLOWED_HOSTS`, `ENVIRONMENT` | Local hosts and `development`. Production mode requires explicit public hosts and uses secure session cookies. |
-| `MAX_UPLOAD_SIZE_BYTES`, `MAX_REQUEST_SIZE_BYTES` | 50 MiB file limit, 55 MiB request limit; the request limit must allow multipart overhead. |
-| `MAX_PDF_PAGES`, `SESSION_STORAGE_QUOTA_BYTES` | 100 pages per PDF and 500 MiB user storage quota. |
+| `MAX_UPLOAD_SIZE_BYTES`, `MAX_REQUEST_SIZE_BYTES` | 200 MiB file limit, 210 MiB request limit; the request limit must allow multipart overhead. A 300-page scan is about 100–150 MB. |
+| `MAX_PDF_PAGES`, `SESSION_STORAGE_QUOTA_BYTES` | 500 pages per PDF and 5 GiB user storage quota. OCR takes about 2 s per scanned page in the worker; measure your hardware with `python scripts/benchmark_large_pdf.py --text-pages 300 --scan-pages 30`. |
 | `SESSION_TTL_MINUTES` | 120 minutes; authenticated requests refresh the session. |
 | `AI_PROVIDER`, `OLLAMA_BASE_URL` | `ollama` and the Docker host URL. Only local Ollama hostnames are accepted by settings validation. |
 | `OLLAMA_MODEL`, `OLLAMA_EMBEDDING_MODEL` | `qwen3.5:4b` and `qwen3-embedding:0.6b`. |

@@ -82,7 +82,14 @@ export interface DocumentConclusion {
   observation: string
   suggestion: string
   requires_review: boolean
-  citations: { chunk_index: number; quote: string; page: number | null; text_matched: boolean }[]
+  citations: {
+    chunk_index: number
+    quote: string
+    page: number | null
+    text_matched: boolean
+    document_id?: number | null
+    document_name?: string | null
+  }[]
 }
 
 export interface AIChatRequest {
@@ -311,4 +318,189 @@ export interface AIProviderInfo {
   requires_verified_artifact: boolean
   local_processing?: boolean
   external_review_available?: boolean
+}
+
+export interface LibraryAskRequest {
+  question: string
+  history: AIChatMessageLike[]
+  document_ids?: number[] | null
+  pseudonymize: boolean
+}
+
+export interface AIChatMessageLike {
+  role: 'user' | 'assistant'
+  content: string
+}
+
+export interface LibrarySource {
+  document_id: number
+  filename: string
+  chunks_used: number
+}
+
+export interface LibraryAskResponse extends AIChatResponse {
+  sources: LibrarySource[]
+  documents_searched: number
+  documents_total: number
+}
+
+export interface PseudonymizedDocument {
+  document_id: number
+  filename: string
+  text: string
+  mapping: Record<string, string>
+  entity_count: number
+  categories: Record<string, number>
+}
+
+export interface RestoredText {
+  text: string
+  restored_count: number
+}
+
+export interface CaseSummary {
+  id: number
+  name: string
+  documents_count: number
+  created_at: string
+}
+
+export interface CaseDocumentRef {
+  document_id: number
+  filename: string
+  page: number | null
+}
+
+export interface CaseParty {
+  kind: 'IIN' | 'BIN'
+  number: string
+  context: string
+  documents: CaseDocumentRef[]
+}
+
+export interface CaseFact {
+  id: number
+  document_id: number
+  document_name: string
+  key: string
+  label: string
+  value: string
+  unit: string
+  quote: string
+  page: number | null
+  reliable: boolean
+  manual?: boolean
+}
+
+export type CaseFactKey =
+  | 'contract_date'
+  | 'payment_term_days'
+  | 'total_amount'
+  | 'due_date'
+  | 'delivery_date'
+  | 'penalty_rate_percent_per_day'
+
+export interface CaseFactWrite {
+  document_id: number
+  key: CaseFactKey
+  value: string
+  unit?: string
+  page?: number | null
+  note?: string
+}
+
+export interface CaseTimelineEntry {
+  date: string
+  key: string
+  label: string
+  document_id: number
+  document_name: string
+  page: number | null
+  quote: string
+}
+
+export interface CaseContradiction {
+  key: string
+  label: string
+  values: {
+    value: string
+    unit: string
+    document_id: number
+    document_name: string
+    page: number | null
+    quote: string
+  }[]
+}
+
+export interface CaseDetail {
+  id: number
+  name: string
+  created_at: string
+  documents: {
+    document_id: number
+    filename: string
+    status: string
+    facts_extracted: boolean
+    extract_status?: 'none' | 'pending' | 'running' | 'done' | 'failed'
+    extract_progress?: number
+    extract_error?: string | null
+  }[]
+  parties: CaseParty[]
+  facts: CaseFact[]
+  timeline: CaseTimelineEntry[]
+  contradictions: CaseContradiction[]
+}
+
+export type ReviewSeverity = 'high' | 'medium' | 'low'
+
+export interface ReviewFinding {
+  code: string
+  severity: ReviewSeverity
+  quote: string
+  page: number | null
+  params: Record<string, string>
+}
+
+export interface ContractReview {
+  document_id: number
+  kind: 'contract' | 'addendum' | 'other'
+  findings: ReviewFinding[]
+  checks: string[]
+}
+
+export interface CaseReviewFinding {
+  code:
+    | 'invoice_exceeds_contract'
+    | 'unknown_party_in_secondary'
+    | 'contract_number_mismatch'
+    | 'contract_date_mismatch'
+  severity: ReviewSeverity
+  primary_document_id: number
+  primary_document_name: string
+  primary_page: number | null
+  primary_quote: string
+  secondary_document_id: number
+  secondary_document_name: string
+  secondary_page: number | null
+  secondary_quote: string
+  params: Record<string, string>
+}
+
+export interface CaseReview {
+  case_id: number
+  findings: CaseReviewFinding[]
+}
+
+export interface CaseDeadline {
+  case_id: number
+  case_name: string
+  document_id: number
+  document_name: string
+  key: 'due_date' | 'delivery_date'
+  label: string
+  date: string
+  status: 'overdue' | 'soon' | 'later'
+  days_remaining: number
+  page: number | null
+  quote: string
 }

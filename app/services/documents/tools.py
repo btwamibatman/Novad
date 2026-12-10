@@ -9,9 +9,10 @@ import tempfile
 from uuid import uuid4
 
 import pymupdf
-from fastapi import UploadFile
+from fastapi import HTTPException, UploadFile
 
 from app.core.config import settings
+from app.services.file_storage import clean_filename
 from app.services.text_analysis import extract_pdf_pages_with_ocr
 
 ProgressCallback = Callable[[int, str], None]
@@ -22,7 +23,10 @@ class DocumentToolError(RuntimeError):
 
 
 async def save_word_upload(file: UploadFile) -> tuple[str, str, str]:
-    filename = Path((file.filename or "").replace("\\", "/")).name.strip()
+    try:
+        filename = clean_filename(file.filename)
+    except HTTPException as error:
+        raise DocumentToolError(str(error.detail)) from error
     extension = Path(filename).suffix.lower()
     if not filename or extension not in {".docx", ".doc", ".odt"}:
         raise DocumentToolError("Choose a DOCX, DOC or ODT document")

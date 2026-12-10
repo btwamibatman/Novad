@@ -1,0 +1,35 @@
+{
+  "id": "h2_invoice_ru_format",
+  "source": "synthetic",
+  "case": "H",
+  "language": "ru",
+  "kind": "invoice",
+  "tags": [
+    "amount_format"
+  ],
+  "parties": [
+    {
+      "kind": "IIN",
+      "number": "010215519936"
+    },
+    {
+      "kind": "BIN",
+      "number": "091140096036"
+    }
+  ],
+  "terms": [
+    {
+      "key": "contract_date",
+      "value": "2024-10-03",
+      "unit": "",
+      "quote": "договор № 15 от 03.10.2024"
+    },
+    {
+      "key": "total_amount",
+      "value": "300000",
+      "unit": "KZT",
+      "quote": "Всего к оплате: 300 000-00 тг."
+    }
+  ],
+  "notes": "Формат суммы «300 000-00 тг.»."
+}

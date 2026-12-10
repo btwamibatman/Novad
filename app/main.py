@@ -1,4 +1,5 @@
 import asyncio
+import logging
 from contextlib import asynccontextmanager
 from contextlib import suppress
 from collections.abc import AsyncIterator
@@ -17,6 +18,7 @@ from app.core.database import create_session, init_db
 from app.core.readiness import check_database_ready
 from app.crud.session import cleanup_expired_sessions
 from app.middleware.request_size import RequestSizeLimitMiddleware
+from app.middleware.security_headers import SecurityHeadersMiddleware
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -24,6 +26,7 @@ WEB_DIR = BASE_DIR / "web"
 WEB_DIST_DIR = WEB_DIR / "dist"
 WEB_INDEX = WEB_DIST_DIR / "index.html"
 READINESS_TIMEOUT_SECONDS = 3
+logger = logging.getLogger(__name__)
 
 
 async def cleanup_expired_sessions_loop() -> None:
@@ -32,6 +35,10 @@ async def cleanup_expired_sessions_loop() -> None:
         db = create_session()
         try:
             cleanup_expired_sessions(db)
+        except Exception:
+            logger.exception("Expired session cleanup failed")
+            with suppress(Exception):
+                db.rollback()
         finally:
             db.close()
 
@@ -54,6 +61,7 @@ app = FastAPI(
     description="Backend API for PDF OCR, text analysis, AI content review and visual layout review.",
     lifespan=lifespan,
     middleware=[
+        Middleware(SecurityHeadersMiddleware),
         Middleware(
             TrustedHostMiddleware,
             allowed_hosts=settings.allowed_host_list,

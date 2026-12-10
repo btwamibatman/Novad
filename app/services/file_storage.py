@@ -1,18 +1,45 @@
 from __future__ import annotations
 
 from pathlib import Path
+import time
+import unicodedata
 from uuid import uuid4
+import zipfile
 
 from fastapi import HTTPException, UploadFile, status
+from starlette.concurrency import run_in_threadpool
 from pypdf import PdfReader
 from pypdf.errors import PdfReadError
 
 from app.core.config import settings
 
+DOCX_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 CONTENT_TYPES_BY_EXTENSION = {
     ".pdf": "application/pdf",
+    ".docx": DOCX_CONTENT_TYPE,
 }
 UPLOAD_CHUNK_SIZE = 1024 * 1024
+
+
+def _is_docx(path: Path) -> bool:
+    try:
+        with zipfile.ZipFile(path) as archive:
+            return "word/document.xml" in archive.namelist()
+    except (zipfile.BadZipFile, OSError):
+        return False
+
+
+def _convert_docx(source: Path, destination: Path) -> None:
+    """Word -> PDF with LibreOffice; the rest of the pipeline (OCR, chunks, review) only knows PDF."""
+    from app.services.documents.tools import DocumentToolError, word_to_pdf
+
+    try:
+        word_to_pdf(source, destination)
+    except DocumentToolError as error:
+        raise HTTPException(
+            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+            detail="Could not convert DOCX to PDF. Install LibreOffice or upload a PDF.",
+        ) from error
 
 
 def validate_pdf(stored_file_path: Path) -> None:
@@ -50,6 +77,14 @@ def clean_filename(filename: str | None) -> str:
     clean_name = filename.replace("\\", "/").split("/")[-1].strip()
     if not clean_name or clean_name in {".", ".."}:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid filename")
+    if any(unicodedata.category(character) == "Cc" for character in clean_name):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid filename")
+    if len(clean_name) <= 255:
+        return clean_name
+
+    extension = Path(clean_name).suffix
+    if extension and len(extension) < 255:
+        return f"{clean_name[: 255 - len(extension)]}{extension}"
     return clean_name[:255]
 
 
@@ -59,9 +94,11 @@ def resolve_content_type(filename: str, content_type: str | None) -> str:
     if expected_type is None:
         raise HTTPException(
             status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
-            detail="Only PDF files are supported",
+            detail="Only PDF and DOCX files are supported",
         )
-    normalized_type = "" if content_type is None else content_type.split(";")[0].strip()
+    normalized_type = (
+        "" if content_type is None else content_type.split(";")[0].strip().lower()
+    )
     if normalized_type in {"", "application/octet-stream", expected_type}:
         return expected_type
     raise HTTPException(
@@ -99,7 +136,24 @@ async def save_upload(file: UploadFile) -> tuple[str, str, str, str, int]:
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Uploaded file is empty",
             )
-        if not first_bytes.startswith(b"%PDF-"):
+        if content_type == DOCX_CONTENT_TYPE:
+            if not first_bytes.startswith(b"PK\x03\x04") or not _is_docx(stored_file_path):
+                raise HTTPException(
+                    status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                    detail="Uploaded file content is not a DOCX document",
+                )
+            docx_path = stored_file_path
+            stored_filename = f"{Path(stored_filename).stem}.pdf"
+            stored_file_path = upload_dir / stored_filename
+            try:
+                await run_in_threadpool(_convert_docx, docx_path, stored_file_path)
+            finally:
+                docx_path.unlink(missing_ok=True)
+            # the stored document is the PDF; keep the user's name recognisable
+            filename = f"{Path(filename).stem}.pdf"
+            content_type = "application/pdf"
+            size_bytes = stored_file_path.stat().st_size
+        elif not first_bytes.startswith(b"%PDF-"):
             raise HTTPException(
                 status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
                 detail="Uploaded file content is not a PDF",
@@ -114,12 +168,36 @@ async def save_upload(file: UploadFile) -> tuple[str, str, str, str, int]:
 
 def resolve_stored_path(stored_path: str) -> Path:
     path = Path(stored_path)
-    if path.is_absolute() or path.exists():
-        return path
-    return Path(settings.storage_dir) / path
+    storage_dir = Path(settings.storage_dir)
+    if path.is_absolute():
+        candidate = path
+    else:
+        try:
+            path.relative_to(storage_dir)
+        except ValueError:
+            candidate = storage_dir / path
+        else:
+            candidate = path
+
+    storage_root = storage_dir.resolve()
+    try:
+        candidate.resolve().relative_to(storage_root)
+    except ValueError as error:
+        raise ValueError(
+            "Stored path must stay within the configured storage directory"
+        ) from error
+    return candidate
 
 
 def remove_stored_file(stored_path: str) -> None:
     path = resolve_stored_path(stored_path)
     if path.exists() and path.is_file():
-        path.unlink(missing_ok=True)
+        try:
+            path.unlink(missing_ok=True)
+        except PermissionError:
+            # On Windows NTFS, a concurrent unlink can raise WinError 5 while delete-pending.
+            for _ in range(5):
+                if not path.exists():
+                    return
+                time.sleep(0.005)
+            path.unlink(missing_ok=True)

@@ -174,3 +174,37 @@ def test_pseudonymize_document_is_owner_only(client, other_client, analysis_runn
 def test_restore_rejects_bad_input(client, mapping, text):
     response = client.post("/api/library/restore", json={"text": text, "mapping": mapping})
     assert response.status_code == 422
+
+
+def test_library_retrieval_limits_chunks_per_document(client, analysis_runner, monkeypatch):
+    import fitz
+
+    def multipage_pdf(pages: list[str]) -> bytes:
+        doc = fitz.open()
+        for text in pages:
+            page = doc.new_page()
+            page.insert_text((72, 72), text)
+        return doc.tobytes()
+
+    doc1_pages = [f"Penalty clause {i} penalty rate penalty terms and conditions for late payment." for i in range(8)]
+    doc2_pages = [
+        "Penalty notice in second contract with detailed terms and conditions for late payment.",
+        "Another penalty term in second contract with detailed terms and conditions for delay.",
+    ]
+    doc3_pages = ["Penalty addendum in third contract with detailed terms and conditions for late payment."]
+    for name, pages in [("doc1.pdf", doc1_pages), ("doc2.pdf", doc2_pages), ("doc3.pdf", doc3_pages)]:
+        res = client.post("/api/documents/upload", files={"file": (name, multipage_pdf(pages), "application/pdf")})
+        assert res.status_code == 201
+        client.post(f"/api/documents/{res.json()['id']}/analyze")
+        analysis_runner()
+        doc_info = client.get(f"/api/documents/{res.json()['id']}").json()
+        assert doc_info["status"] == "processed", doc_info
+
+    seen: list[str] = []
+    fake_model(monkeypatch, needle="Penalty notice", observation="Found penalty.", seen=seen)
+    response = client.post("/api/library/ask", json={"question": "penalty"})
+    assert response.status_code == 200
+    sources = {s["filename"]: s["chunks_used"] for s in response.json()["sources"]}
+    assert sources["doc1.pdf"] <= 5
+    assert "doc2.pdf" in sources and "doc3.pdf" in sources
+    assert sum(sources.values()) == 8

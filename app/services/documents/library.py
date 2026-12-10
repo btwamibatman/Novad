@@ -12,6 +12,7 @@ from app.models.document_chunk import DocumentChunk
 MAX_LIBRARY_DOCUMENTS = 50
 MAX_LIBRARY_CHUNKS = 4000
 LIBRARY_TOP_K = 8
+LIBRARY_MAX_PER_DOCUMENT = 3
 
 
 @dataclass(frozen=True)

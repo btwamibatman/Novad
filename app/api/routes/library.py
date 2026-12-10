@@ -18,7 +18,7 @@ from app.schemas.library import (
 )
 from app.services.ai.grounded import analyze_chunks
 from app.services.ai.provider import AIProviderError
-from app.services.documents.library import LIBRARY_TOP_K, load_library_chunks
+from app.services.documents.library import LIBRARY_MAX_PER_DOCUMENT, LIBRARY_TOP_K, load_library_chunks
 from app.services.documents.retrieval import retrieve
 from app.services.pii_masking import (
     PIIMaskingError,
@@ -70,7 +70,11 @@ async def ask_library(
     try:
         # Rank on the original text locally; mask only the few chunks sent to the model.
         retrieval = await run_in_threadpool(
-            retrieve, scope.chunks, query + " " + payload.question, top_k=LIBRARY_TOP_K
+            retrieve,
+            scope.chunks,
+            query + " " + payload.question,
+            top_k=LIBRARY_TOP_K,
+            max_per_document=LIBRARY_MAX_PER_DOCUMENT,
         )
         selected = retrieval.chunks
         question = payload.question

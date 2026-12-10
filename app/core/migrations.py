@@ -7,7 +7,9 @@ and an existing database gets new columns instead of crashing on them.
 """
 from __future__ import annotations
 
+from contextlib import contextmanager, nullcontext
 import logging
+import os
 from pathlib import Path
 
 from alembic import command
@@ -20,7 +22,50 @@ ROOT = Path(__file__).resolve().parents[2]
 _ADVISORY_LOCK_ID = 7_351_062
 
 
+@contextmanager
+def _exclusive_file_lock(path: Path):
+    """Cross-process lock: SQLite has no advisory locks, so API and worker serialise on a file."""
+    with open(path, "a+b") as handle:
+        if os.name == "nt":
+            import msvcrt
+
+            handle.seek(0)
+            while True:
+                try:
+                    msvcrt.locking(handle.fileno(), msvcrt.LK_LOCK, 1)  # blocks ~10 s, then raises
+                    break
+                except OSError:
+                    continue
+            try:
+                yield
+            finally:
+                handle.seek(0)
+                msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(handle, fcntl.LOCK_EX)
+            try:
+                yield
+            finally:
+                fcntl.flock(handle, fcntl.LOCK_UN)
+
+
+def _sqlite_migration_lock(engine):
+    database = engine.url.database
+    if engine.dialect.name != "sqlite" or not database or database == ":memory:" or database.startswith("file:"):
+        return nullcontext()
+    # Without it two processes starting on a new file both stamp alembic_version and leave two
+    # rows in it, which breaks every later start ("overlaps with other requested revisions").
+    return _exclusive_file_lock(Path(database).with_name(Path(database).name + ".migrate.lock"))
+
+
 def migrate_database(engine) -> None:
+    with _sqlite_migration_lock(engine):
+        _migrate_once(engine)
+
+
+def _migrate_once(engine) -> None:
     from app import models  # noqa: F401  (registers every table)
     from app.core.database import Base
 

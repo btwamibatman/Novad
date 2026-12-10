@@ -1694,3 +1694,9 @@ body.ai-chat-dragging {
 .preview {
   padding-right: max(14px, calc(100% - 80ch));
 }
+
+@media (max-width: 680px) {
+  .page-stack .panel-body {
+    padding: var(--space-4);
+  }
+}

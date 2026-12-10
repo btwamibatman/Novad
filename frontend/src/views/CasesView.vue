@@ -521,4 +521,11 @@ small { color: var(--muted); }
 .fact-form label { display: grid; gap: 4px; }
 .fact-form .wide { grid-column: 1 / -1; }
 .danger-zone { display: flex; justify-content: flex-end; }
+@media (max-width: 680px) {
+  .case-actions .spacer { display: none; }
+  .case-actions .report-format { flex: 1 1 100%; }
+  .case-card { grid-template-columns: 1fr auto; }
+  .case-card-meta { grid-column: 1; grid-row: 2; }
+  .case-card-arrow { grid-row: 1 / span 2; grid-column: 2; }
+}
 </style>

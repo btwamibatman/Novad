@@ -608,5 +608,22 @@
   "auth.setup.create": "Создать и войти",
   "auth.setup.password_too_short": "Пароль должен быть не короче 10 символов.",
   "auth.setup.password_mismatch": "Пароли не совпадают.",
-  "auth.setup.already_done": "Администратор уже создан. Войдите со своим паролем."
+  "auth.setup.already_done": "Администратор уже создан. Войдите со своим паролем.",
+  "viewer.open": "Открыть документ",
+  "viewer.show": "показать в документе",
+  "viewer.show_page": "показать на стр. {page}",
+  "viewer.page_of": "Стр. {page} из {total}",
+  "viewer.prev": "Предыдущая страница",
+  "viewer.next": "Следующая страница",
+  "viewer.close": "Закрыть",
+  "viewer.download": "Скачать",
+  "viewer.loading": "Загрузка страницы…",
+  "viewer.locating": "Ищу цитату…",
+  "viewer.quote_found": "Цитата выделена на странице.",
+  "viewer.quote_text_only": "У страницы нет текстового слоя (скан): цитата выделена в распознанном тексте справа.",
+  "viewer.quote_not_found": "Цитата не найдена дословно. Проверьте страницу вручную: модель могла пересказать текст.",
+  "viewer.load_failed": "Не удалось открыть файл документа.",
+  "viewer.page_image": "Страница {page}",
+  "viewer.page_text": "Распознанный текст страницы",
+  "viewer.no_text": "С этой страницы текст не извлечён."
 }

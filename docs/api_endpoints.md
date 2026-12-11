@@ -13,6 +13,8 @@ Use [Swagger UI](http://localhost:8000/docs) for the full request/response schem
 | `POST /api/documents/{id}/summarize`, `/content-review`, `/layout-review` | Summary, text review, or sampled page-image review |
 | `GET /api/documents/{id}/review` | Deterministic pre-signing contract check (`ContractReview`: `kind`, `findings`, `checks`; no AI) |
 | `GET /api/documents/{id}/download`, `DELETE /api/documents/{id}` | Download or delete a document |
+| `GET /api/documents/{id}/pages`, `GET /api/documents/{id}/pages/{n}` | Page count and extracted text per page; PNG of one page of the original PDF |
+| `POST /api/documents/{id}/locate` | Find a quote on the original PDF (`quote`, `page` → `page`, `matched`, `rects` relative to the page 0..1); used to highlight citations |
 | `POST /api/library/ask` | Cross-document Q&A over processed documents (`LibraryAskRequest`: `question`, `history`, `document_ids`, `pseudonymize` → `LibraryAskResponse`) |
 | `POST /api/library/pseudonymize/{document_id}` | Replace PII in a processed document with consistent placeholders (`PseudonymizedDocument`: `text`, `mapping`, `entity_count`, `categories`) |
 | `POST /api/library/restore` | Restore original values in text from a pseudonymization mapping (`RestoreRequest`: `text`, `mapping` → `RestoredText`) |

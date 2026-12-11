@@ -504,3 +504,16 @@ export interface CaseDeadline {
   page: number | null
   quote: string
 }
+
+export interface DocumentPages {
+  document_id: number
+  page_count: number
+  pages: { page: number; text: string }[]
+}
+
+export interface LocateQuoteResponse {
+  page: number | null
+  matched: boolean
+  /** Rectangles relative to the page size: [x0, y0, x1, y1], each 0..1. */
+  rects: number[][]
+}

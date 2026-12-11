@@ -8,6 +8,7 @@ import {
   watch,
 } from 'vue'
 import { useI18n } from 'vue-i18n'
+import ShowInDocument from '@/components/documents/ShowInDocument.vue'
 
 import { useDocumentChat } from '@/composables/useDocumentChat'
 import { useDocumentsStore } from '@/stores/documents'
@@ -249,6 +250,7 @@ onBeforeUnmount(() => {
               <blockquote v-for="(citation, citationIndex) in conclusion.citations" :key="citationIndex">
                 {{ citation.quote }}
                 <small>{{ citation.page ? t('chat.page', { page: citation.page }) : t('chat.page_unknown') }} · {{ t(citation.text_matched ? 'chat.quote_matched' : 'chat.quote_unmatched') }}</small>
+                <ShowInDocument :document-id="citation.document_id ?? chat.selectedDocumentId.value" :page="citation.page" :quote="citation.quote" />
               </blockquote>
               <p v-if="conclusion.suggestion"><strong>{{ t('chat.suggestion') }}</strong> {{ conclusion.suggestion }}</p>
             </article>

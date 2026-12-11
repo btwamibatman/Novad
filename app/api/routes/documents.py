@@ -1,8 +1,9 @@
 import re
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from fastapi.responses import FileResponse, Response
 from starlette.concurrency import run_in_threadpool
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_session, get_document_or_404
@@ -17,9 +18,13 @@ from app.schemas.contract_review import ContractReview, ReviewFinding
 from app.schemas.viewer import DocumentPages, DocumentPageText, LocateQuoteRequest, LocateQuoteResponse
 from app.schemas.document import (
     DocumentLayoutReviewRequest,
+    MAX_TAG_LENGTH,
+    MAX_TAGS,
     DocumentRead,
     DocumentReviewRequest,
+    DocumentSearchHit,
     DocumentSummaryRequest,
+    DocumentUpdate,
 )
 from app.services.ai import content_review as ai_content_review
 from app.services.ai import summary as ai_summary
@@ -55,7 +60,7 @@ async def upload_document(
     db: Session = Depends(get_db),
     current_session: UserSession = Depends(get_current_session),
 ) -> Document:
-    await enforce_rate_limit(f"user:{current_session.user_id}", "upload", limit=10)
+    await enforce_rate_limit(f"user:{current_session.user_id}", "upload", limit=30)
     filename, stored_filename, stored_path, content_type, size_bytes = await save_upload(file)
     used_bytes = document_crud.get_user_storage_bytes(db, current_session.user_id)
     if used_bytes + size_bytes > settings.session_storage_quota_bytes:
@@ -93,6 +98,90 @@ def read_documents(
     current_session: UserSession = Depends(get_current_session),
 ) -> list[Document]:
     return document_crud.get_documents(db, current_session.user_id)
+
+
+_SEARCH_LIMIT = 50
+
+
+def _snippet(text: str, start: int, length: int, around: int = 70) -> str:
+    left = max(0, start - around)
+    right = min(len(text), start + length + around)
+    piece = re.sub(r"\s+", " ", text[left:right]).strip()
+    return ("…" if left > 0 else "") + piece + ("…" if right < len(text) else "")
+
+
+@router.get("/search", response_model=list[DocumentSearchHit])
+def search_documents(
+    q: str = Query(min_length=2, max_length=200),
+    db: Session = Depends(get_db),
+    current_session: UserSession = Depends(get_current_session),
+) -> list[DocumentSearchHit]:
+    """Full-text search in the extracted text of the user's documents, case-insensitive.
+
+    Matching is done in Python with casefold: SQLite LIKE ignores case only for ASCII,
+    and Cyrillic and Kazakh text is the main case here.
+    """
+    query = re.sub(r"\s+", " ", q).strip().casefold()
+    if len(query) < 2:
+        return []
+    rows = db.execute(
+        select(Document.id, Document.filename, Document.extracted_text)
+        .where(Document.user_id == current_session.user_id, Document.status == "processed")
+        .order_by(Document.id.desc())
+    ).all()
+    hits: list[DocumentSearchHit] = []
+    for document_id, filename, text in rows:
+        flat = re.sub(r"\s+", " ", text or "")
+        folded = flat.casefold()
+        position = folded.find(query)
+        if position < 0:
+            continue
+        hits.append(
+            DocumentSearchHit(
+                document_id=document_id,
+                filename=filename,
+                snippet=_snippet(flat, position, len(query)),
+                match_count=folded.count(query),
+            )
+        )
+    hits.sort(key=lambda hit: hit.match_count, reverse=True)
+    return hits[:_SEARCH_LIMIT]
+
+
+def _clean_tags(tags: list[str]) -> list[str]:
+    cleaned: list[str] = []
+    seen: set[str] = set()
+    for tag in tags:
+        value = re.sub(r"\s+", " ", tag).strip().lstrip("#")[:MAX_TAG_LENGTH].strip()
+        if value and value.casefold() not in seen:
+            seen.add(value.casefold())
+            cleaned.append(value)
+    if len(cleaned) > MAX_TAGS:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=f"At most {MAX_TAGS} tags per document",
+        )
+    return cleaned
+
+
+@router.patch("/{document_id}", response_model=DocumentRead)
+def update_document(
+    document_id: int,
+    payload: DocumentUpdate,
+    db: Session = Depends(get_db),
+    current_session: UserSession = Depends(get_current_session),
+) -> Document:
+    db_document = get_document_or_404(db, document_id, current_session.user_id)
+    if payload.filename is not None:
+        name = re.sub(r"[\\/\x00-\x1f]", "_", payload.filename).strip()
+        if not name:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="File name is empty")
+        db_document.filename = name
+    if payload.tags is not None:
+        db_document.tags = _clean_tags(payload.tags)
+    db.commit()
+    db.refresh(db_document)
+    return db_document
 
 
 @router.get("/{document_id}", response_model=DocumentRead)

@@ -7,12 +7,14 @@ Use [Swagger UI](http://localhost:8000/docs) for the full request/response schem
 | Route | Purpose |
 | --- | --- |
 | `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout` | Create, inspect, and end an authenticated session |
-| `POST /api/documents/upload`, `GET /api/documents` | Upload a PDF and list the current user's documents |
+| `POST /api/documents/upload`, `GET /api/documents` | Upload a PDF and list the current user's documents (each has `tags` and `doc_type`: contract, addendum, act, invoice, power_of_attorney, claim, other, unknown) |
 | `GET /api/documents/{id}`, `POST /api/documents/{id}/analyze` | Inspect processing status or queue extraction again |
 | `POST /api/documents/{id}/ask` | Local Q&A, analysis, or suggestions |
 | `POST /api/documents/{id}/summarize`, `/content-review`, `/layout-review` | Summary, text review, or sampled page-image review |
 | `GET /api/documents/{id}/review` | Deterministic pre-signing contract check (`ContractReview`: `kind`, `findings`, `checks`; no AI) |
 | `GET /api/documents/{id}/download`, `DELETE /api/documents/{id}` | Download or delete a document |
+| `PATCH /api/documents/{id}` | Rename a document or replace its tags (`DocumentUpdate`: `filename`, `tags`; max 12 tags of 40 chars) |
+| `GET /api/documents/search?q=` | Case-insensitive search in the extracted text of the user's processed documents (`document_id`, `filename`, `snippet`, `match_count`) |
 | `GET /api/documents/{id}/pages`, `GET /api/documents/{id}/pages/{n}` | Page count and extracted text per page; PNG of one page of the original PDF |
 | `POST /api/documents/{id}/locate` | Find a quote on the original PDF (`quote`, `page` → `page`, `matched`, `rects` relative to the page 0..1); used to highlight citations |
 | `POST /api/library/ask` | Cross-document Q&A over processed documents (`LibraryAskRequest`: `question`, `history`, `document_ids`, `pseudonymize` → `LibraryAskResponse`) |

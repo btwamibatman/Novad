@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, ref } from 'vue'
+import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import DocumentTableRow from './DocumentTableRow.vue'
@@ -8,6 +8,7 @@ import { useApiErrorHandler } from '@/composables/useApiErrorHandler'
 import { useToasts } from '@/composables/useToasts'
 import { useExternalTextConsent } from '@/composables/useExternalTextConsent'
 import { useDocumentsStore } from '@/stores/documents'
+import { DOCUMENT_TYPES } from '@/types/document'
 
 const { t } = useI18n()
 const documentsStore = useDocumentsStore()
@@ -16,6 +17,39 @@ const { show } = useToasts()
 const requestConsent = useExternalTextConsent()
 const uploadOpen = ref(false)
 const uploadTrigger = ref<HTMLButtonElement | null>(null)
+const searchingText = ref(false)
+let searchTimer: ReturnType<typeof setTimeout> | undefined
+let searchAbort: AbortController | null = null
+
+// Search inside document text after the user stops typing; filename search stays instant.
+watch(
+  () => documentsStore.search,
+  (value) => {
+    clearTimeout(searchTimer)
+    searchAbort?.abort()
+    if (value.trim().length < 2) {
+      searchingText.value = false
+      void documentsStore.searchContent('')
+      return
+    }
+    searchTimer = setTimeout(async () => {
+      searchAbort = new AbortController()
+      searchingText.value = true
+      try {
+        await documentsStore.searchContent(value, searchAbort.signal)
+      } catch (error) {
+        if (!(error instanceof DOMException && error.name === 'AbortError')) handle(error)
+      } finally {
+        searchingText.value = false
+      }
+    }, 350)
+  },
+)
+
+onBeforeUnmount(() => {
+  clearTimeout(searchTimer)
+  searchAbort?.abort()
+})
 
 async function closeUpload(): Promise<void> {
   uploadOpen.value = false
@@ -85,6 +119,25 @@ async function remove(documentId: number): Promise<void> {
           :aria-label="t('documents.search_label')"
         />
         <select
+          v-model="documentsStore.typeFilter"
+          class="select"
+          data-testid="type-filter"
+          :aria-label="t('documents.type_filter_label')"
+        >
+          <option value="all">{{ t('doc_type.all') }}</option>
+          <option v-for="type in DOCUMENT_TYPES" :key="type" :value="type">{{ t(`doc_type.${type}`) }}</option>
+        </select>
+        <select
+          v-if="documentsStore.allTags.length || documentsStore.tagFilter"
+          v-model="documentsStore.tagFilter"
+          class="select"
+          data-testid="tag-filter"
+          :aria-label="t('documents.tag_filter_label')"
+        >
+          <option value="">{{ t('documents.all_tags') }}</option>
+          <option v-for="tag in documentsStore.allTags" :key="tag" :value="tag">#{{ tag }}</option>
+        </select>
+        <select
           v-model="documentsStore.statusFilter"
           class="select"
           :aria-label="t('documents.status_filter_label')"
@@ -106,6 +159,7 @@ async function remove(documentId: number): Promise<void> {
           <span aria-hidden="true">＋</span> {{ t('upload.title') }}
         </button>
       </div>
+      <p v-if="searchingText" class="muted search-note" role="status">{{ t('documents.searching_text') }}</p>
       <DocumentUpload v-if="uploadOpen" id="document-upload" @close="closeUpload" />
       <div v-if="documentsStore.loadFailed" class="library-error" role="alert">
         <span>{{ t('documents.load_failed') }}</span>
@@ -135,7 +189,7 @@ async function remove(documentId: number): Promise<void> {
               <td colspan="5" class="library-empty">
                 <template v-if="documentsStore.documents.length">
                   <p>{{ t('documents.empty') }}</p>
-                  <button class="button small" type="button" @click="documentsStore.search = ''; documentsStore.statusFilter = 'all'">{{ t('documents.clear_filters') }}</button>
+                  <button class="button small" type="button" @click="documentsStore.clearFilters()">{{ t('documents.clear_filters') }}</button>
                 </template>
                 <template v-else>
                   <strong>{{ t('documents.empty_title') }}</strong>
@@ -162,7 +216,11 @@ async function remove(documentId: number): Promise<void> {
 <style scoped>
 .document-library .panel-head { background: transparent; border: 0; padding-bottom: 0; }
 .document-library .panel-title { font-size: 22px; }
-.library-toolbar { display: grid; grid-template-columns: minmax(160px, 1fr) 190px auto; gap: 12px; margin-bottom: 20px; }
+.library-toolbar { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+.library-toolbar .field { flex: 1 1 220px; min-width: 0; }
+.library-toolbar .select { flex: 0 1 170px; width: auto; min-width: 130px; }
+.library-toolbar .button { flex: 0 0 auto; }
+.search-note { margin: -8px 0 12px; font-size: 13px; }
 .documents-table { table-layout: fixed; min-width: 920px; }
 .file-column { width: auto; }
 .status-column { width: 140px; }
@@ -174,7 +232,7 @@ async function remove(documentId: number): Promise<void> {
 .library-empty p { margin: 10px 0; }
 .library-error { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; color: var(--danger); margin-bottom: 16px; }
 @media (max-width: 600px) {
-  .library-toolbar { grid-template-columns: minmax(0, 1fr) auto; }
-  .library-toolbar .field { grid-column: 1 / -1; }
+  .library-toolbar .field { flex-basis: 100%; }
+  .library-toolbar .select { flex: 1 1 130px; }
 }
 </style>

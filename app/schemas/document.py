@@ -49,7 +49,27 @@ class DocumentRead(BaseModel):
     layout_review_model: str | None
     layout_review_error: str | None
     layout_review_meta: dict = Field(default_factory=dict)
+    tags: list[str] = Field(default_factory=list)
+    doc_type: str = "unknown"
     created_at: datetime
     updated_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+MAX_TAGS = 12
+MAX_TAG_LENGTH = 40
+
+
+class DocumentUpdate(BaseModel):
+    """Rename a document or replace its tags. Omitted fields stay as they are."""
+
+    filename: str | None = Field(default=None, min_length=1, max_length=255)
+    tags: list[str] | None = Field(default=None, max_length=50)
+
+
+class DocumentSearchHit(BaseModel):
+    document_id: int
+    filename: str
+    snippet: str
+    match_count: int

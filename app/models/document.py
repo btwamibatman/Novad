@@ -53,6 +53,7 @@ class Document(Base):
     layout_review_model: Mapped[str | None] = mapped_column(String(100), nullable=True)
     layout_review_error: Mapped[str | None] = mapped_column(Text, nullable=True)
     layout_review_meta: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+    tags: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=utc_now,
@@ -64,3 +65,12 @@ class Document(Base):
         onupdate=utc_now,
         nullable=False,
     )
+
+    @property
+    def doc_type(self) -> str:
+        """contract, addendum, act, invoice, ... from the title; computed, not stored."""
+        from app.services.documents.doc_type import document_type
+
+        if self.status != "processed":
+            return "unknown"
+        return document_type(self.extracted_text[:2000])

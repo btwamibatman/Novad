@@ -30,6 +30,8 @@ export function makeDocument(overrides: Partial<DocumentRead> = {}): DocumentRea
     layout_review_model: null,
     layout_review_error: null,
     layout_review_meta: {},
+    tags: [],
+    doc_type: 'contract',
     created_at: '2026-07-29T10:00:00Z',
     updated_at: '2026-07-29T10:00:00Z',
     ...overrides,

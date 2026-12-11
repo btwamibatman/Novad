@@ -7,6 +7,7 @@ import { useDocumentsStore } from '@/stores/documents'
 import { aiState, analysisStage, documentLanguage } from '@/utils/documents'
 import { formatBytes, languageName } from '@/utils/format'
 import StatusBadge from '@/components/common/StatusBadge.vue'
+import DocumentMetaEditor from './DocumentMetaEditor.vue'
 import { documentStatusTone } from '@/utils/status'
 
 const { t, locale } = useI18n()
@@ -34,6 +35,7 @@ const progress = computed(() => {
       <h2 class="panel-title">{{ t('details.title') }}</h2>
     </div>
     <div class="panel-body">
+      <DocumentMetaEditor :document="document" />
       <RouterLink class="button tools-link" :to="{ name: 'tools', query: { document_id: String(document.id) } }">{{ t('details.open_tools') }} <span aria-hidden="true">→</span></RouterLink>
       <div class="detail-grid">
         <div class="detail-row">

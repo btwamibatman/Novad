@@ -140,6 +140,33 @@ async function addDocument(): Promise<void> {
   selectedDocument.value = null
 }
 
+const caseFileInput = ref<HTMLInputElement | null>(null)
+const uploadingToCase = ref(false)
+
+/** Upload new files and put them straight into this case. */
+async function uploadToCase(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement
+  const files = Array.from(input.files ?? []).filter((file) => /\.(pdf|docx)$/i.test(file.name))
+  input.value = ''
+  if (caseId.value === null || !files.length) return
+  const id = caseId.value
+  uploadingToCase.value = true
+  try {
+    const result = await store.uploadMany(files)
+    for (const failure of result.failed) handle(failure.error)
+    let updated: CaseDetail | null | undefined = null
+    for (const document of result.uploaded) {
+      updated = (await guarded(() => casesApi.addDocument(id, document.id))) ?? updated
+    }
+    if (updated && caseId.value === id) {
+      detail.value = updated
+      caseReview.value = await guarded(() => casesApi.review(id))
+    }
+  } finally {
+    uploadingToCase.value = false
+  }
+}
+
 async function removeDocument(documentId: number): Promise<void> {
   if (caseId.value === null) return
   const updated = await guarded(() => casesApi.removeDocument(caseId.value as number, documentId))
@@ -322,6 +349,19 @@ onBeforeUnmount(stopPoll)
               <option v-for="doc in available" :key="doc.id" :value="doc.id">{{ doc.filename }}</option>
             </select>
             <button class="button" type="button" :disabled="selectedDocument === null" @click="addDocument">{{ t('cases.add') }}</button>
+            <input
+              ref="caseFileInput"
+              class="visually-hidden"
+              type="file"
+              multiple
+              accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+              tabindex="-1"
+              data-testid="case-upload-input"
+              @change="uploadToCase"
+            />
+            <button class="button" type="button" :disabled="uploadingToCase || store.busy" data-testid="case-upload" @click="caseFileInput?.click()">
+              {{ uploadingToCase && store.uploadProgress ? t('upload.uploading_many', store.uploadProgress) : t('cases.upload_files') }}
+            </button>
           </div>
           <div class="inline-form case-actions">
             <button class="button primary" type="button" :disabled="busy || !detail.documents.length" @click="analyze">

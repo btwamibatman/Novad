@@ -56,6 +56,8 @@ export interface DocumentRead {
   layout_review_model: string | null
   layout_review_error: string | null
   layout_review_meta: LayoutReviewMeta
+  tags: string[]
+  doc_type: DocumentType
   created_at: string
   updated_at: string
 }
@@ -516,4 +518,37 @@ export interface LocateQuoteResponse {
   matched: boolean
   /** Rectangles relative to the page size: [x0, y0, x1, y1], each 0..1. */
   rects: number[][]
+}
+
+export type DocumentType =
+  | 'contract'
+  | 'addendum'
+  | 'act'
+  | 'invoice'
+  | 'power_of_attorney'
+  | 'claim'
+  | 'other'
+  | 'unknown'
+
+export const DOCUMENT_TYPES: DocumentType[] = [
+  'contract',
+  'addendum',
+  'act',
+  'invoice',
+  'power_of_attorney',
+  'claim',
+  'other',
+  'unknown',
+]
+
+export interface DocumentUpdate {
+  filename?: string
+  tags?: string[]
+}
+
+export interface DocumentSearchHit {
+  document_id: number
+  filename: string
+  snippet: string
+  match_count: number
 }

@@ -6,6 +6,8 @@ import type {
   ContractReview,
   DocumentPages,
   DocumentRead,
+  DocumentSearchHit,
+  DocumentUpdate,
   LocateQuoteResponse,
 } from '@/types/document'
 
@@ -62,6 +64,18 @@ export const documentsApi = {
 
   checkContract(documentId: number): Promise<ContractReview> {
     return requestJson(`/api/documents/${documentId}/review`)
+  },
+
+  update(documentId: number, payload: DocumentUpdate): Promise<DocumentRead> {
+    return requestJson(`/api/documents/${documentId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    })
+  },
+
+  search(query: string, signal?: AbortSignal): Promise<DocumentSearchHit[]> {
+    return requestJson(`/api/documents/search?q=${encodeURIComponent(query)}`, { signal })
   },
 
   remove(documentId: number): Promise<void> {

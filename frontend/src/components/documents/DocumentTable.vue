@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 
 import DocumentTableRow from './DocumentTableRow.vue'
 import DocumentUpload from './DocumentUpload.vue'
+import EmptyState from '@/components/common/EmptyState.vue'
 import { useApiErrorHandler } from '@/composables/useApiErrorHandler'
 import { useToasts } from '@/composables/useToasts'
 import { useExternalTextConsent } from '@/composables/useExternalTextConsent'
@@ -191,10 +192,14 @@ async function remove(documentId: number): Promise<void> {
                   <p>{{ t('documents.empty') }}</p>
                   <button class="button small" type="button" @click="documentsStore.clearFilters()">{{ t('documents.clear_filters') }}</button>
                 </template>
-                <template v-else>
-                  <strong>{{ t('documents.empty_title') }}</strong>
-                  <p>{{ t('documents.empty_help') }}</p>
-                </template>
+                <EmptyState
+                  v-else
+                  :title="t('documents.empty_title')"
+                  :text="t('empty.documents_text')"
+                  :steps="[t('empty.documents_step1'), t('empty.documents_step2'), t('empty.documents_step3')]"
+                >
+                  <button class="button primary" type="button" data-testid="empty-upload" @click="uploadOpen = true">{{ t('empty.documents_action') }}</button>
+                </EmptyState>
               </td>
             </tr>
             <DocumentTableRow

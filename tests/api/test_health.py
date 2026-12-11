@@ -164,3 +164,21 @@ def test_web_interface_reports_missing_frontend_build(
     assert response.json() == {
         "detail": "Frontend build is unavailable; run npm run build in frontend/"
     }
+
+
+def test_every_client_route_serves_the_web_interface(anonymous_client, monkeypatch, tmp_path):
+    """A reload on any page of the Vue app must get index.html, not a 404."""
+    import re
+    from pathlib import Path
+
+    index_path = tmp_path / "index.html"
+    index_path.write_text('<div id="app"></div>', encoding="utf-8")
+    monkeypatch.setattr(main_module, "WEB_INDEX", index_path)
+    router_source = (Path(__file__).resolve().parents[2] / "frontend" / "src" / "router.ts").read_text(encoding="utf-8")
+    paths = [path for path in re.findall(r"path: '([^']+)'", router_source) if "pathMatch" not in path]
+    assert "/cases/:id" in paths and "/library" in paths
+
+    for path in paths:
+        response = anonymous_client.get(path.replace(":id", "7"))
+        assert response.status_code == 200, path
+        assert '<div id="app"></div>' in response.text, path

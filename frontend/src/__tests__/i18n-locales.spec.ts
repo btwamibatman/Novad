@@ -15,10 +15,26 @@ describe('locales', () => {
     expect(Object.keys(kk).filter((key) => !ruKeys.has(key))).toEqual([])
   })
 
-  it('kk falls back to Russian for untranslated keys', () => {
+  it('kk translates every key except brand names and symbols', () => {
+    const untranslated = ['page.title', 'header.title', 'theme.sun', 'theme.moon']
+    const kkKeys = new Set(Object.keys(kk))
+    expect(Object.keys(ru).filter((key) => !kkKeys.has(key) && !untranslated.includes(key))).toEqual([])
+  })
+
+  it('kk keeps the same placeholders as ru', () => {
+    const placeholders = (value: string) => (value.match(/\{\w+\}/g) ?? []).sort()
+    const source = ru as Record<string, string>
+    const mismatched = Object.entries(kk as Record<string, string>).filter(
+      ([key, value]) => JSON.stringify(placeholders(value)) !== JSON.stringify(placeholders(source[key] ?? '')),
+    )
+    expect(mismatched).toEqual([])
+  })
+
+  it('kk falls back to Russian only for untranslated keys', () => {
     const { t } = i18n.global
     expect(t('nav.cases', {}, { locale: 'kk' })).toBe('Істер')
-    expect(t('common.pdf_only', {}, { locale: 'kk' })).toBe((ru as Record<string, string>)['common.pdf_only'])
+    expect(t('tools.editor.undo', {}, { locale: 'kk' })).toBe('Болдырмау')
+    expect(t('header.title', {}, { locale: 'kk' })).toBe('Novad')
   })
 
   it('offers Russian first', () => {

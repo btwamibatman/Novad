@@ -85,7 +85,11 @@ app.mount(
 @app.get("/", include_in_schema=False)
 @app.get("/documents", include_in_schema=False)
 @app.get("/tools", include_in_schema=False)
+@app.get("/library", include_in_schema=False)
+@app.get("/cases", include_in_schema=False)
+@app.get("/cases/{case_id:int}", include_in_schema=False)
 def web_interface() -> FileResponse:
+    # Every client-side route must be listed here, or a reload on that page gives a 404.
     if not WEB_INDEX.is_file():
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,

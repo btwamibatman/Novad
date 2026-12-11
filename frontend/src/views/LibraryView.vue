@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { RouterLink } from 'vue-router'
 import ShowInDocument from '@/components/documents/ShowInDocument.vue'
+import AnswerFeedback from '@/components/common/AnswerFeedback.vue'
+import EmptyState from '@/components/common/EmptyState.vue'
+import { answerText, citedDocumentIds } from '@/utils/answerText'
 
 import { libraryApi } from '@/api/library'
 import { useApiErrorHandler } from '@/composables/useApiErrorHandler'
@@ -19,6 +23,7 @@ const pseudonymize = ref(false)
 const asking = ref(false)
 const result = ref<LibraryAskResponse | null>(null)
 const history = ref<AIChatMessageLike[]>([])
+const askedQuestion = ref('')
 
 const processed = computed(() => store.documents.filter((doc) => doc.status === 'processed'))
 const pseudoDocumentId = ref<number | null>(null)
@@ -44,6 +49,7 @@ async function ask(): Promise<void> {
       pseudonymize: pseudonymize.value,
     })
     result.value = res
+    askedQuestion.value = trimmed
     const reply = res.answer || res.conclusions?.map((c) => c.observation).join(' ') || ''
     history.value = [
       ...history.value,
@@ -114,7 +120,14 @@ async function restore(): Promise<void> {
       <div class="panel-body">
         <h2>{{ t('library.title') }}</h2>
         <p class="section-help">{{ t('library.intro') }}</p>
-        <form class="library-form" @submit.prevent="ask">
+        <EmptyState
+          v-if="!processed.length && !store.loading"
+          :title="t('empty.library_title')"
+          :text="t('empty.library_text')"
+        >
+          <RouterLink class="button primary" to="/documents">{{ t('empty.go_documents') }}</RouterLink>
+        </EmptyState>
+        <form v-else class="library-form" @submit.prevent="ask">
           <label for="library-question">{{ t('library.question') }}</label>
           <textarea id="library-question" v-model="question" rows="3" maxlength="1000" :placeholder="t('library.placeholder')" />
           <label class="library-check">
@@ -145,6 +158,12 @@ async function restore(): Promise<void> {
             </blockquote>
           </article>
           <p v-if="!result.conclusions?.length">{{ result.answer }}</p>
+          <AnswerFeedback
+            scope="library"
+            :question="askedQuestion"
+            :answer="answerText(result.answer, result.conclusions)"
+            :source-document-ids="citedDocumentIds(result.conclusions)"
+          />
           <ul v-if="result.limitations?.length" class="control-help">
             <li v-for="item in result.limitations" :key="item">{{ item }}</li>
           </ul>

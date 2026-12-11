@@ -4,8 +4,10 @@ import en from './en.json'
 import kk from './kk.json'
 import ru from './ru.json'
 import sharedRefinementEn from './shared-refinement.en.json'
+import sharedRefinementKk from './shared-refinement.kk.json'
 import sharedRefinementRu from './shared-refinement.ru.json'
 import toolsRefinementEn from './tools-refinement.en.json'
+import toolsRefinementKk from './tools-refinement.kk.json'
 import toolsRefinementRu from './tools-refinement.ru.json'
 import { readStoredValue } from '@/utils/storage'
 
@@ -27,13 +29,14 @@ function initialLocale(): AppLocale {
 export const i18n = createI18n({
   legacy: false,
   locale: initialLocale(),
-  // kk.json is a partial translation (to be reviewed by a native speaker); missing keys fall back to Russian.
+  // kk.json is a full machine-assisted translation, still to be reviewed by a native speaker.
+  // Brand names and symbols are not translated and fall back to Russian.
   fallbackLocale: { kk: ['ru'], default: ['en'] },
   fallbackWarn: false,
   missingWarn: false,
   messages: {
     ru: { ...ru, ...sharedRefinementRu, ...toolsRefinementRu },
-    kk,
+    kk: { ...kk, ...sharedRefinementKk, ...toolsRefinementKk },
     en: { ...en, ...sharedRefinementEn, ...toolsRefinementEn },
   },
 })

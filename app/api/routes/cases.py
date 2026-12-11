@@ -195,6 +195,9 @@ def delete_case(
     case = get_case_or_404(db, case_id, current_session.user_id)
     db.execute(delete(CaseFact).where(CaseFact.case_id == case.id))
     db.execute(delete(CaseDocument).where(CaseDocument.case_id == case.id))
+    from app.models.ai_feedback import AIFeedback
+
+    db.execute(delete(AIFeedback).where(AIFeedback.case_id == case.id))
     db.delete(case)
     db.commit()
 

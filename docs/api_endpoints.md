@@ -26,6 +26,7 @@ Use [Swagger UI](http://localhost:8000/docs) for the full request/response schem
 | `POST /api/cases/{id}/documents/{document_id}/extract` | Extract key contract terms (`CaseFactRead[]`) from a processed case document and return updated `CaseDetail` |
 | `POST /api/cases/{id}/ask` | Case-scoped Q&A over documents in the case (`LibraryAskRequest` → `LibraryAskResponse`) |
 | `GET /api/dashboard/summary` | Aggregate document metrics for the signed-in user |
+| `POST /api/feedback`, `GET /api/feedback`, `DELETE /api/feedback/{id}` | Verdict on an AI answer (`scope`: document_chat, library, case; `verdict`: wrong, helpful; question, answer, comment). Deleted together with the documents and cases it came from |
 | `POST /api/tools/compress`, `/word-to-pdf`, `/pdf-to-word` | Queue local conversion or compression jobs |
 | `POST /api/tools/redaction/preview`, `/api/tools/jobs/{id}/apply-redaction` | Preview findings and apply confirmed regions |
 | `GET /api/tools/jobs`, `GET /api/tools/artifacts` | Tool history, results, and protected artifacts |

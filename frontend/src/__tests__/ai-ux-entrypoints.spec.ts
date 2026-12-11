@@ -198,7 +198,7 @@ describe('protected AI entry points and disclosure', () => {
       clearSessionMessages: vi.fn(),
     })
 
-    const wrapper = mount(AIChatWindow, { global: { plugins: [i18n] } })
+    const wrapper = mount(AIChatWindow, { global: { plugins: [i18n], stubs: { RouterLink: true } } })
     await flushPromises()
 
     expect(wrapper.get('.ai-chat-body').element.children).toHaveLength(3)

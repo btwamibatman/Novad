@@ -32,7 +32,7 @@ async function setup() {
   }
   const store = useDocumentsStore()
   store.documents = [makeDocument(), makeDocument({ id: 2, filename: 'second.pdf' })]
-  const wrapper = mount(AIChatWindow, { global: { plugins: [pinia, i18n] } })
+  const wrapper = mount(AIChatWindow, { global: { plugins: [pinia, i18n], stubs: { RouterLink: true } } })
   await wrapper.get('.ai-chat-toggle').trigger('click')
   return { wrapper, store }
 }

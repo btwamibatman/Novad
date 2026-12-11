@@ -8,7 +8,10 @@ import {
   watch,
 } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { RouterLink } from 'vue-router'
 import ShowInDocument from '@/components/documents/ShowInDocument.vue'
+import AnswerFeedback from '@/components/common/AnswerFeedback.vue'
+import { answerText } from '@/utils/answerText'
 
 import { useDocumentChat } from '@/composables/useDocumentChat'
 import { useDocumentsStore } from '@/stores/documents'
@@ -232,6 +235,7 @@ onBeforeUnmount(() => {
       <div ref="messageList" class="ai-chat-messages">
         <div v-if="!chat.selectedDocument.value" class="empty">
           {{ t('chat.processed_appear') }}
+          <RouterLink v-if="!documentsStore.processedDocuments.length" class="chat-docs-link" to="/documents" @click="chat.open.value = false">{{ t('empty.go_documents') }}</RouterLink>
         </div>
         <div v-else-if="!chat.messages.value.length" class="empty">
           {{ t('chat.ask_question') }}
@@ -258,6 +262,13 @@ onBeforeUnmount(() => {
             <p v-if="message.limitations?.length">{{ message.limitations.join(' ') }}</p>
           </template>
           <template v-else>{{ message.content }}</template>
+          <AnswerFeedback
+            v-if="message.role === 'assistant' && chat.messages.value[index - 1]?.role === 'user'"
+            scope="document_chat"
+            :question="chat.messages.value[index - 1]!.content"
+            :answer="answerText(message.content, message.conclusions)"
+            :document-id="chat.selectedDocumentId.value"
+          />
         </div>
         <div v-if="chat.status.value === 'processing'" class="chat-status" role="status">
           <span class="chat-spinner" aria-hidden="true"></span>

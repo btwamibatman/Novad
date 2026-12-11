@@ -2,6 +2,9 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ShowInDocument from '@/components/documents/ShowInDocument.vue'
+import AnswerFeedback from '@/components/common/AnswerFeedback.vue'
+import EmptyState from '@/components/common/EmptyState.vue'
+import { answerText, citedDocumentIds } from '@/utils/answerText'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import { casesApi } from '@/api/cases'
@@ -52,6 +55,7 @@ const pseudonymize = ref(false)
 const asking = ref(false)
 const answer = ref<LibraryAskResponse | null>(null)
 const chatHistory = ref<AIChatMessageLike[]>([])
+const askedQuestion = ref('')
 const reportFormat = ref<'html' | 'md' | 'docx'>('html')
 
 const caseId = computed(() => (route.params.id ? Number(route.params.id) : null))
@@ -255,6 +259,7 @@ async function ask(): Promise<void> {
   )
   answer.value = res
   if (res) {
+    askedQuestion.value = trimmed
     const reply = res.answer || res.conclusions?.map((c) => c.observation).join(' ') || ''
     chatHistory.value = [
       ...chatHistory.value,
@@ -285,7 +290,11 @@ onBeforeUnmount(stopPoll)
           <input id="case-name" v-model="newName" maxlength="120" :placeholder="t('cases.new_name')" />
           <button class="button primary" type="submit" :disabled="!newName.trim()">{{ t('cases.create') }}</button>
         </form>
-        <p v-if="!cases.length" class="control-help">{{ t('cases.empty') }}</p>
+        <EmptyState
+          v-if="!cases.length"
+          :title="t('empty.cases_title')"
+          :steps="[t('empty.cases_step1'), t('empty.cases_step2'), t('empty.cases_step3')]"
+        />
         <ul v-if="cases.length" class="case-cards">
           <li v-for="item in cases" :key="item.id">
             <RouterLink class="case-card" :to="`/cases/${item.id}`">
@@ -499,6 +508,13 @@ onBeforeUnmount(stopPoll)
               </blockquote>
             </article>
             <p v-if="!answer.conclusions?.length">{{ answer.answer }}</p>
+            <AnswerFeedback
+              scope="case"
+              :question="askedQuestion"
+              :answer="answerText(answer.answer, answer.conclusions)"
+              :case-id="caseId"
+              :source-document-ids="citedDocumentIds(answer.conclusions)"
+            />
           </div>
         </div>
       </section>

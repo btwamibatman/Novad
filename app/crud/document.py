@@ -223,6 +223,22 @@ def update_document_layout_review(
     return db_document
 
 
+def _delete_feedback_for_document(db: Session, db_document: Document) -> None:
+    """Feedback keeps quotes from the answer, so it goes with every document it drew on."""
+    from app.models.ai_feedback import AIFeedback
+
+    db.execute(delete(AIFeedback).where(AIFeedback.document_id == db_document.id))
+    cited = [
+        feedback.id
+        for feedback in db.scalars(
+            select(AIFeedback).where(AIFeedback.user_id == db_document.user_id, AIFeedback.document_id.is_(None))
+        ).all()
+        if db_document.id in (feedback.source_document_ids or [])
+    ]
+    if cited:
+        db.execute(delete(AIFeedback).where(AIFeedback.id.in_(cited)))
+
+
 def delete_document(db: Session, db_document: Document) -> None:
     from app.services.ai.jobs import delete_ai_jobs_for_artifacts
 
@@ -249,6 +265,7 @@ def delete_document(db: Session, db_document: Document) -> None:
     db.execute(delete(ToolJob).where(ToolJob.source_document_id == db_document.id))
     db.execute(delete(CaseFact).where(CaseFact.document_id == db_document.id))
     db.execute(delete(CaseDocument).where(CaseDocument.document_id == db_document.id))
+    _delete_feedback_for_document(db, db_document)
     db.execute(
         delete(DocumentArtifact).where(
             DocumentArtifact.source_document_id == db_document.id

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import ShowInDocument from '@/components/documents/ShowInDocument.vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import { casesApi } from '@/api/cases'
@@ -277,7 +278,7 @@ onBeforeUnmount(stopPoll)
             <b>{{ d.date }}</b> · {{ d.label }} —
             <RouterLink :to="`/cases/${d.case_id}`">{{ d.case_name }}</RouterLink>
             ({{ d.document_name }})
-            <blockquote>«{{ d.quote }}»</blockquote>
+            <blockquote>«{{ d.quote }}» <ShowInDocument :document-id="d.document_id" :page="d.page" :quote="d.quote" :name="d.document_name" /></blockquote>
           </li>
         </ul>
       </div>
@@ -353,11 +354,11 @@ onBeforeUnmount(stopPoll)
             <ul>
               <li>
                 <b>{{ item.primary_document_name }}</b><template v-if="item.primary_page">, {{ t('cases.page', { page: item.primary_page }) }}</template>
-                <blockquote>«{{ item.primary_quote }}»</blockquote>
+                <blockquote>«{{ item.primary_quote }}» <ShowInDocument :document-id="item.primary_document_id" :page="item.primary_page" :quote="item.primary_quote" :name="item.primary_document_name" /></blockquote>
               </li>
               <li>
                 <b>{{ item.secondary_document_name }}</b><template v-if="item.secondary_page">, {{ t('cases.page', { page: item.secondary_page }) }}</template>
-                <blockquote>«{{ item.secondary_quote }}»</blockquote>
+                <blockquote>«{{ item.secondary_quote }}» <ShowInDocument :document-id="item.secondary_document_id" :page="item.secondary_page" :quote="item.secondary_quote" :name="item.secondary_document_name" /></blockquote>
               </li>
             </ul>
           </article>
@@ -369,7 +370,7 @@ onBeforeUnmount(stopPoll)
             <ul>
               <li v-for="(entry, index) in item.values" :key="index">
                 <b>{{ entry.value }} {{ entry.unit }}</b> — {{ entry.document_name }}<template v-if="entry.page">, {{ t('cases.page', { page: entry.page }) }}</template>
-                <blockquote>«{{ entry.quote }}»</blockquote>
+                <blockquote>«{{ entry.quote }}» <ShowInDocument :document-id="entry.document_id" :page="entry.page" :quote="entry.quote" :name="entry.document_name" /></blockquote>
               </li>
             </ul>
           </article>
@@ -379,7 +380,7 @@ onBeforeUnmount(stopPoll)
           <ol class="timeline">
             <li v-for="(entry, index) in detail.timeline" :key="index">
               <b>{{ entry.date }}</b> · {{ entry.label }} — {{ entry.document_name }}
-              <blockquote>«{{ entry.quote }}»</blockquote>
+              <blockquote>«{{ entry.quote }}» <ShowInDocument :document-id="entry.document_id" :page="entry.page" :quote="entry.quote" :name="entry.document_name" /></blockquote>
             </li>
           </ol>
 
@@ -403,7 +404,7 @@ onBeforeUnmount(stopPoll)
               <tr v-for="fact in detail.facts" :key="fact.id">
                 <td>{{ fact.label }}</td>
                 <td>{{ fact.value }} {{ fact.unit }}</td>
-                <td>{{ fact.document_name }}<template v-if="fact.page">, {{ t('cases.page', { page: fact.page }) }}</template><br /><small>«{{ fact.quote }}»</small></td>
+                <td>{{ fact.document_name }}<template v-if="fact.page">, {{ t('cases.page', { page: fact.page }) }}</template><br /><small>«{{ fact.quote }}»</small> <ShowInDocument v-if="!fact.manual" :document-id="fact.document_id" :page="fact.page" :quote="fact.quote" :name="fact.document_name" /></td>
                 <td>{{ fact.manual ? t('cases.manual') : fact.reliable ? t('cases.confirmed') : t('cases.unconfirmed') }}</td>
                 <td class="fact-actions">
                   <button class="button" type="button" @click="editFact(fact)">{{ t('cases.edit_fact') }}</button>
@@ -454,7 +455,7 @@ onBeforeUnmount(stopPoll)
             <article v-for="(conclusion, index) in answer.conclusions ?? []" :key="index">
               <p><strong v-if="conclusion.requires_review">{{ t('library.review') }}: </strong>{{ conclusion.observation }}</p>
               <blockquote v-for="(citation, cIndex) in conclusion.citations" :key="cIndex">
-                «{{ citation.quote }}»<footer>{{ citation.document_name }}<template v-if="citation.page"> · {{ t('cases.page', { page: citation.page }) }}</template></footer>
+                «{{ citation.quote }}»<footer>{{ citation.document_name }}<template v-if="citation.page"> · {{ t('cases.page', { page: citation.page }) }}</template> <ShowInDocument :document-id="citation.document_id" :page="citation.page" :quote="citation.quote" :name="citation.document_name" /></footer>
               </blockquote>
             </article>
             <p v-if="!answer.conclusions?.length">{{ answer.answer }}</p>

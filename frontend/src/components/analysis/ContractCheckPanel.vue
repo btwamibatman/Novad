@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import ShowInDocument from '@/components/documents/ShowInDocument.vue'
 
 import { documentsApi } from '@/api/documents'
 import { useApiErrorHandler } from '@/composables/useApiErrorHandler'
@@ -81,6 +82,7 @@ function message(finding: ReviewFinding): string {
               <blockquote v-if="finding.quote">
                 «{{ finding.quote }}»
                 <small v-if="finding.page">{{ t('contract_check.page', { page: finding.page }) }}</small>
+                <ShowInDocument :document-id="document?.id" :page="finding.page" :quote="finding.quote" :name="document?.filename" />
               </blockquote>
             </div>
           </li>

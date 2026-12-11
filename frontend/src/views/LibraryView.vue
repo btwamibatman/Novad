@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import ShowInDocument from '@/components/documents/ShowInDocument.vue'
 
 import { libraryApi } from '@/api/library'
 import { useApiErrorHandler } from '@/composables/useApiErrorHandler'
@@ -139,6 +140,7 @@ async function restore(): Promise<void> {
               <footer>
                 {{ citation.document_name ?? '' }}<template v-if="citation.page"> · {{ t('library.page', { page: citation.page }) }}</template>
                 <template v-if="!citation.text_matched"> · {{ t('library.not_found') }}</template>
+                <ShowInDocument :document-id="citation.document_id" :page="citation.page" :quote="citation.quote" :name="citation.document_name" />
               </footer>
             </blockquote>
           </article>

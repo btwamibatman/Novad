@@ -608,5 +608,22 @@
   "auth.setup.create": "Create and sign in",
   "auth.setup.password_too_short": "The password must be at least 10 characters.",
   "auth.setup.password_mismatch": "Passwords do not match.",
-  "auth.setup.already_done": "The administrator already exists. Sign in with your password."
+  "auth.setup.already_done": "The administrator already exists. Sign in with your password.",
+  "viewer.open": "View document",
+  "viewer.show": "show in document",
+  "viewer.show_page": "show on page {page}",
+  "viewer.page_of": "Page {page} of {total}",
+  "viewer.prev": "Previous page",
+  "viewer.next": "Next page",
+  "viewer.close": "Close",
+  "viewer.download": "Download",
+  "viewer.loading": "Loading page…",
+  "viewer.locating": "Searching for the quote…",
+  "viewer.quote_found": "The quote is highlighted on the page.",
+  "viewer.quote_text_only": "The page has no text layer (scan): the quote is highlighted in the recognised text on the right.",
+  "viewer.quote_not_found": "The quote was not found word for word. Check the page manually: the model may have paraphrased it.",
+  "viewer.load_failed": "The document file could not be opened.",
+  "viewer.page_image": "Page {page}",
+  "viewer.page_text": "Recognised text of the page",
+  "viewer.no_text": "No text was extracted from this page."
 }

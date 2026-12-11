@@ -1,5 +1,7 @@
+import re
+
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from starlette.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
@@ -12,6 +14,7 @@ from app.models._utils import utc_now
 from app.models.session import UserSession
 from app.schemas.ai_chat import AIChatRequest, AIChatResponse
 from app.schemas.contract_review import ContractReview, ReviewFinding
+from app.schemas.viewer import DocumentPages, DocumentPageText, LocateQuoteRequest, LocateQuoteResponse
 from app.schemas.document import (
     DocumentLayoutReviewRequest,
     DocumentRead,
@@ -533,6 +536,76 @@ def download_document(
         filename=db_document.filename,
         headers={"Cache-Control": "private, no-store"},
     )
+
+
+def _processed_pdf_path(db_document: Document):
+    path = resolve_stored_path(db_document.stored_path)
+    if db_document.content_type != "application/pdf" or not path.exists():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document file is not available")
+    return path
+
+
+@router.get("/{document_id}/pages", response_model=DocumentPages)
+def read_document_pages(
+    document_id: int,
+    db: Session = Depends(get_db),
+    current_session: UserSession = Depends(get_current_session),
+) -> DocumentPages:
+    """Page count of the original PDF and the extracted text of each page (from chunks)."""
+    from app.services.documents.viewer import ViewerError, page_count
+
+    db_document = get_document_or_404(db, document_id, current_session.user_id)
+    try:
+        count = page_count(_processed_pdf_path(db_document))
+    except ViewerError as error:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
+    texts: dict[int, list[str]] = {}
+    for chunk in document_crud.get_document_chunks(db, db_document.id):
+        if chunk.page_number:
+            texts.setdefault(chunk.page_number, []).append(chunk.text)
+    return DocumentPages(
+        document_id=db_document.id,
+        page_count=count,
+        pages=[
+            DocumentPageText(page=page, text=re.sub(r"\n\s*\n+", "\n", "\n".join(parts)).strip())
+            for page, parts in sorted(texts.items())
+        ],
+    )
+
+
+@router.get("/{document_id}/pages/{page_number}")
+def render_document_page(
+    document_id: int,
+    page_number: int,
+    db: Session = Depends(get_db),
+    current_session: UserSession = Depends(get_current_session),
+) -> Response:
+    from app.services.documents.tools import DocumentToolError, render_pdf_page
+
+    db_document = get_document_or_404(db, document_id, current_session.user_id)
+    try:
+        data = render_pdf_page(_processed_pdf_path(db_document), page_number, dpi=110)
+    except DocumentToolError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    return Response(content=data, media_type="image/png", headers={"Cache-Control": "private, max-age=300"})
+
+
+@router.post("/{document_id}/locate", response_model=LocateQuoteResponse)
+def locate_document_quote(
+    document_id: int,
+    payload: LocateQuoteRequest,
+    db: Session = Depends(get_db),
+    current_session: UserSession = Depends(get_current_session),
+) -> LocateQuoteResponse:
+    """Where a quote is on the original PDF, as rectangles relative to the page size (0..1)."""
+    from app.services.documents.viewer import ViewerError, locate_quote
+
+    db_document = get_document_or_404(db, document_id, current_session.user_id)
+    try:
+        location = locate_quote(_processed_pdf_path(db_document), payload.quote, payload.page)
+    except ViewerError as error:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
+    return LocateQuoteResponse(page=location.page, matched=location.matched, rects=location.rects)
 
 
 @router.delete("/{document_id}", status_code=status.HTTP_204_NO_CONTENT)

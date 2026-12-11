@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { RouterView } from 'vue-router'
 
 import AIChatWindow from '@/components/chat/AIChatWindow.vue'
+import DocumentViewer from '@/components/documents/DocumentViewer.vue'
 import { useApiErrorHandler } from '@/composables/useApiErrorHandler'
 import { useDocumentPolling } from '@/composables/useDocumentPolling'
 import AppHeader from './AppHeader.vue'
@@ -21,4 +22,5 @@ useDocumentPolling((error) => handle(error))
   </div>
 
   <AIChatWindow ref="chatWindow" @update:open="chatOpen = $event" />
+  <DocumentViewer />
 </template>

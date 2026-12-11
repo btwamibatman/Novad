@@ -4,7 +4,9 @@ import type {
   AIChatResponse,
   ContentReviewMode,
   ContractReview,
+  DocumentPages,
   DocumentRead,
+  LocateQuoteResponse,
 } from '@/types/document'
 
 export const documentsApi = {
@@ -68,5 +70,21 @@ export const documentsApi = {
 
   downloadUrl(documentId: number): string {
     return `/api/documents/${documentId}/download`
+  },
+
+  pages(documentId: number): Promise<DocumentPages> {
+    return requestJson(`/api/documents/${documentId}/pages`)
+  },
+
+  pageImageUrl(documentId: number, page: number): string {
+    return `/api/documents/${documentId}/pages/${page}`
+  },
+
+  locate(documentId: number, quote: string, page: number | null): Promise<LocateQuoteResponse> {
+    return requestJson(`/api/documents/${documentId}/locate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ quote, page }),
+    })
   },
 }

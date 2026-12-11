@@ -8,6 +8,7 @@ import ContentReviewPanel from '@/components/analysis/ContentReviewPanel.vue'
 import LayoutReviewPanel from '@/components/analysis/LayoutReviewPanel.vue'
 import SummaryPanel from '@/components/analysis/SummaryPanel.vue'
 import { useDocumentsStore } from '@/stores/documents'
+import { useViewerStore } from '@/stores/viewer'
 import StatusBadge from '@/components/common/StatusBadge.vue'
 import { documentStatusTone } from '@/utils/status'
 
@@ -15,6 +16,7 @@ type Tab = 'analysis' | 'check' | 'summary' | 'content' | 'layout'
 
 const { t } = useI18n()
 const documentsStore = useDocumentsStore()
+const viewer = useViewerStore()
 const active = ref<Tab>('analysis')
 const document = computed(() => documentsStore.selectedDocument)
 
@@ -47,7 +49,15 @@ function navigateTabs(event: KeyboardEvent, index: number): void {
       <div>
         <h2>{{ document.filename }}</h2>
       </div>
-      <StatusBadge :class="document.status" :tone="documentStatusTone(document.status)">{{ t(`status.${document.status}`) }}</StatusBadge>
+      <div class="workspace-actions">
+        <button
+          class="button"
+          type="button"
+          data-testid="open-viewer"
+          @click="viewer.open({ documentId: document.id, name: document.filename })"
+        >{{ t('viewer.open') }}</button>
+        <StatusBadge :class="document.status" :tone="documentStatusTone(document.status)">{{ t(`status.${document.status}`) }}</StatusBadge>
+      </div>
     </div>
     <div class="workspace-tabs" role="tablist" :aria-label="t('workspace.tabs')">
       <button
@@ -78,6 +88,7 @@ function navigateTabs(event: KeyboardEvent, index: number): void {
 </template>
 
 <style scoped>
+.workspace-actions { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
 .workspace-head { align-items: start; }
 .workspace-head > div { min-width: 0; }
 .workspace-head h2 { font-size: 20px; line-height: 1.5; overflow-wrap: anywhere; }
